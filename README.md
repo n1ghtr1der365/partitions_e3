@@ -66,10 +66,12 @@ The proof bypasses both global non-injectivity of $\mathrm{pre}_3$ and analytic 
 
    where $p_3(n)$ counts 3-part partitions and $R_S(n)$ counts distinct-part partitions whose intersection with $S_{10}$ is admissible.
 
-3. **Monotonicity of $G_S$ and Abel summation ([`PartitionsE3/Lemma3.lean`](PartitionsE3/Lemma3.lean)):**  
-   Let $G_S(m)$ count distinct-part partitions of $m$ disjoint from $S_{10}$. We prove $G_S$ is non-decreasing for $m \ge 19$ (and $G_S(k) \le G_S(m)$ for all $k \le m$ whenever $m \ge 20$). Applying Abel summation over the subset-sum histogram of $S_{10}$ converts the 43% density drop into an explicit linear inequality relating $R_S(n)$ and $D$:
+3. **Monotonicity of $G_S$ and kernel-checked Abel summation ([`PartitionsE3/Lemma3.lean`](PartitionsE3/Lemma3.lean)):**  
+   Let $G_S(m)$ count distinct-part partitions of $m$ disjoint from $S_{10}$. We prove $G_S$ is non-decreasing for $m \ge 19$ (and $G_S(k) \le G_S(m)$ for all $k \le m$ whenever $m \ge 20$). Inside Lean 4, `PartitionsE3/Lemma3.lean` derives the key linear inequality directly via **Abel summation over the exact subset-sum histogram of subsets of $S_{10}$ avoiding the 17 equal-pair-product quadruples, with the finite prefix-sum inequalities checked inside the Lean 4 kernel via `decide +kernel`** (independent of Python):
 
    $$1024 \cdot 887 \cdot R_S(n) + 430 \cdot 887 \cdot D(n - 50) \le 1024 \cdot 887 \cdot D(n - 2) + 38 \cdot 1024 \cdot D(n + 42) \qquad (n \ge 110).$$
+
+   *(Separately, [`PROOF.md`](PROOF.md) also presents an equivalent greedy-matching derivation verified in Python as an expository argument; the compared Lean theorem relies solely on the kernel-checked Abel summation in `PartitionsE3/Lemma3.lean`.)*
 
 4. **Elementary growth and quadratic lower bound on $D(m)$ ([`PartitionsE3/Lemma4.lean`](PartitionsE3/Lemma4.lean)):**  
    A power-of-2 injection on odd-part partitions with no part $1$, combined with a binomial lower bound $\binom{3t}{t} \le (m + 1) D(m)$ and induction from $t = 199$ ($m \ge 99\,102$), proves
@@ -78,8 +80,9 @@ The proof bypasses both global non-injectivity of $\mathrm{pre}_3$ and analytic 
 
    Iterating the ratio bound 92 times from $n - 50$ to $n + 42$ closes **$d_3(n) \le o_3(n)$ for all $n \ge 100\,000$**.
 
-5. **Finite verification for $21 \le n \le 99\,999$ ([`src/verify_proof.py`](src/verify_proof.py)):**  
-   Checks $D(n - 2) \ge p_3(n) + R_S(n)$ for all $80 \le n \le 100\,000$ via Euler's pentagonal recurrence (cross-checked against direct DP), and verifies $21 \le n \le 79$ directly by exact partition enumeration.
+5. **Finite verification for $21 \le n \le 99\,999$ ([`src/verify_proof.py`](src/verify_proof.py), outside Lean):**  
+   - For $80 \le n \le 100\,000$: checks the sufficient recurrence-based bound $D(n - 2) \ge \lfloor n^2/12 \rfloor + n + R_S(n)$ using Euler's pentagonal recurrence for $D(n)$ (cross-checked against direct DP up to $n = 200$) and exact polynomial division for $G_S(n)$.
+   - For $21 \le n \le 79$: uses a conditional procedure that first compares $1 + D(n - 2)$ against $1 + p_3(n) + |\mathcal{D}_{\ge 4}^{\text{nodup}}(n)|$ (which already succeeds for all $47 \le n \le 79$), and for the 26 remaining cases ($21 \le n \le 46$) computes exact $o_3(n)$ directly from $\mathcal{O}(n)$ and verifies $o_3(n) \ge 1 + p_3(n) + |\mathcal{D}_{\ge 4}^{\text{nodup}}(n)|$.
 
 ---
 

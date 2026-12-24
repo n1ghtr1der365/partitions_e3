@@ -82,7 +82,9 @@ Since every $\lambda \in \mathcal{D}(n)$ decomposes uniquely into $B = \lambda \
    D(n - 2) = \sum_{A \subseteq S} G_S(n - 2 - \Sigma(A)), \qquad
    R_S(n) = \sum_{\substack{B \subseteq S \\ B \text{ good}}} G_S(n - \Sigma(B)).
    $$
-   By an explicit greedy matching (verified in [`src/verify_proof.py`](src/verify_proof.py)), $547$ of the $585$ good subsets $B$ can be injected into distinct subsets $A \subseteq S$ satisfying $\Sigma(A) + 2 \le \Sigma(B)$. For $n \ge 82$, $n - 2 - \Sigma(A) \ge 20$, so $G_S(n - 2 - \Sigma(A)) \ge G_S(n - \Sigma(B))$ by part (1).
+   *Separate expository / Python-verified greedy-matching argument (used in [`src/verify_proof.py`](src/verify_proof.py)):* By an explicit greedy matching, $547$ of the $585$ good subsets $B$ can be injected into distinct subsets $A \subseteq S$ satisfying $\Sigma(A) + 2 \le \Sigma(B)$. For $n \ge 82$, $n - 2 - \Sigma(A) \ge 20$, so $G_S(n - 2 - \Sigma(A)) \ge G_S(n - \Sigma(B))$ by part (1).
+
+   *(Note on the Lean 4 formalization: [`PartitionsE3/Lemma3.lean`](PartitionsE3/Lemma3.lean) does not depend on this greedy matching or on Python; instead, it proves the exact same bound for $n \ge 110$ directly inside the Lean 4 kernel via Abel summation over the subset-sum histogram of subsets of $S$ avoiding the $17$ equal-pair-product quadruples, with the finite prefix-sum inequalities checked by `decide +kernel`.)*
 
    This leaves $38$ unmatched good subsets (each contributing $G_S(n - \Sigma(B)) \le G_S(n)$) and $477$ leftover subsets $A \subseteq S$, of which exactly $430$ satisfy $\Sigma(A) \le 48$ (each contributing $G_S(n - 2 - \Sigma(A)) \ge G_S(n - 50)$ for $n \ge 70$). Hence for $n \ge 82$:
    $$
@@ -152,6 +154,4 @@ $$
 
 - **Case 2 ($80 \le n \le 99\,999$):** Using Euler's pentagonal recurrence for $D(n)$ (cross-checked against direct DP on $0 \le n \le 200$) and exact polynomial division by $\prod_{x \in S}(1 + q^x)$ for $G_S(n)$, [`src/verify_proof.py`](src/verify_proof.py) verifies in exact integer arithmetic that $D(n - 2) \ge \lfloor n^2/12 \rfloor + n + R_S(n)$ for every $80 \le n \le 100\,000$. By Lemmas 1 and 2, $o_3(n) \ge d_3(n)$.
 
-- **Case 3 ($47 \le n \le 79$):** [`src/verify_proof.py`](src/verify_proof.py) enumerates $\mathcal{D}(n)$ directly and verifies $1 + D(n - 2) \ge 1 + p_3(n) + |\{\lambda \in \mathcal{D}_{\ge 4}(n) : \mathrm{pre}_3(\lambda) \text{ is Nodup}\}| \ge d_3(n)$ for every $47 \le n \le 79$.
-
-- **Case 4 ($21 \le n \le 46$):** [`src/verify_proof.py`](src/verify_proof.py) computes exact $o_3(n)$ directly from $\mathcal{O}(n)$ and verifies $o_3(n) \ge 1 + p_3(n) + |\{\lambda \in \mathcal{D}_{\ge 4}(n) : \mathrm{pre}_3(\lambda) \text{ is Nodup}\}| \ge d_3(n)$ for every $21 \le n \le 46$ (minimum margin $+1$ at $n = 22$, $+2$ at $n = 24$, reaching $+466$ at $n = 46$). $\blacksquare$
+- **Cases 3 & 4 ($21 \le n \le 79$, conditional procedure in [`src/verify_proof.py`](src/verify_proof.py)):** For each $n \in [21, 79]$, [`src/verify_proof.py`](src/verify_proof.py) first enumerates $\mathcal{D}(n)$ directly and compares the lower bound $1 + D(n - 2)$ against $d_{3,\text{ub}}(n) = 1 + p_3(n) + |\{\lambda \in \mathcal{D}_{\ge 4}(n) : \mathrm{pre}_3(\lambda) \text{ is Nodup}\}|$. This bound already holds for all $47 \le n \le 79$. For the $26$ remaining values ($21 \le n \le 46$) where $1 + D(n - 2) < d_{3,\text{ub}}(n)$, the script computes exact $o_3(n)$ directly from $\mathcal{O}(n)$ and verifies $o_3(n) \ge d_{3,\text{ub}}(n) \ge d_3(n)$ (minimum margin $+1$ at $n = 22$, $+2$ at $n = 24$, reaching $+466$ at $n = 46$). $\blacksquare$

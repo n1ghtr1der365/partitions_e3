@@ -4,9 +4,11 @@ version: "v0.4"
 project:
   name: "Partitions and Elementary Symmetric Polynomials: o_3(n) >= d_3(n) (arXiv:2408.13346)"
   description: >-
-    Complete elementary proof and Lean 4 formalization of Conjecture 1(ii) of Ballantine, Beck,
-    and Merca (arXiv:2408.13346): for every integer n >= 21, the number o_3(n) of all-odd
+    Lean 4 formalization checked by Comparator proving Conjecture 1(ii) of Ballantine, Beck,
+    and Merca (arXiv:2408.13346) for every integer n >= 100,000: the number o_3(n) of all-odd
     multisets in pre_3(P(n)) is at least the number d_3(n) of nodup multisets in pre_3(P(n)).
+    A separate exact-integer Python script (src/verify_proof.py, outside Lean) independently
+    checks the remaining finite range 21 <= n <= 99,999.
   authors:
     - "n1ghtr1der365"
   license: "Apache-2.0"
@@ -21,7 +23,12 @@ sources:
   - title: "Elementary Proof of Ballantine-Beck-Merca Conjecture 1(ii)"
     type: "original-proof"
     relationship: "other"
-    note: "Self-contained elementary proof (zero analytic number theory) and Lean 4 formalization."
+    note: >-
+      Independently developed self-contained elementary proof (zero analytic number theory)
+      and Lean 4 formalization for n >= 100,000. Priority in the broader mathematical
+      literature is unknown and not claimed as exhaustively established: searches of arXiv,
+      GitHub, and Palomar on 2026-12-24 found no existing proof of Conjecture 1(ii), but
+      unindexed or paywalled literature outside those sources was not searched.
   - title: "Partitions and elementary symmetric polynomials - an experimental approach"
     id: "https://arxiv.org/abs/2408.13346"
     type: "paper"
@@ -35,6 +42,14 @@ sources:
     relationship: "background"
     license: "Apache-2.0"
     note: "Upstream Lean 4 statement of the open conjecture and auxiliary definitions."
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-conjectures/blob/5f2098d/FormalConjectures/Arxiv/2408.13346/PartitionsElementarySymmetric.lean"
+    relationship: "adapts"
+    note: >-
+      Reuses the upstream Lean 4 definitions (pre, oddCount, distinctCount) verbatim under the
+      flattened plain-ASCII namespace Arxiv2408_13346, and proves the conjectured inequality
+      distinctCount 3 n <= oddCount 3 n with the higher threshold 100000 <= n (instead of 21 <= n).
 
 status:
   scope: "partial_result"
