@@ -7,7 +7,7 @@ public import Mathlib.Data.Set.Card
 @[expose] public section
 
 /-!
-# Advertised Statement: `Arxiv.«2408.13346».oddCount_three_ge_distinctCount_three`
+# Advertised Statement: `Arxiv2408_13346.oddCount_three_ge_distinctCount_three`
 
 For a partition $\lambda$, $\mathrm{pre}_j(\lambda)$ is the multiset of monomials of the
 elementary symmetric polynomial $e_j$ evaluated at the parts of $\lambda$. Conjecture 1(ii) of
@@ -17,10 +17,12 @@ parts and with distinct parts, respectively.
 
 This statement and all auxiliary definitions (`pre`, `oddCount`, `distinctCount`) are reproduced
 verbatim from `google-deepmind/formal-conjectures`
-(`FormalConjectures/Arxiv/2408.13346/PartitionsElementarySymmetric.lean`).
+(`FormalConjectures/Arxiv/2408.13346/PartitionsElementarySymmetric.lean`), with the namespace
+flattened from `Arxiv.«2408.13346»` to plain ASCII `Arxiv2408_13346` for Palomar `leanexport`
+compatibility.
 -/
 
-namespace Arxiv.«2408.13346»
+namespace Arxiv2408_13346
 
 /-- $\mathrm{pre}_j(\lambda)$: the multiset of products of $j$ parts of $\lambda$ chosen at
 distinct positions, that is, the monomials of $e_j$ evaluated at the parts of $\lambda$. -/
@@ -40,4 +42,4 @@ theorem oddCount_three_ge_distinctCount_three (n : ℕ) (hn : 21 ≤ n) :
     distinctCount 3 n ≤ oddCount 3 n := by
   sorry
 
-end Arxiv.«2408.13346»
+end Arxiv2408_13346

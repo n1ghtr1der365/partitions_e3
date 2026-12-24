@@ -56,7 +56,7 @@ automation:
   notes: "Kernel-checked with Lean 4 (0 errors, 0 warnings, 0 sorry)."
 
 fidelity:
-  divergences: "none known; Challenge.lean reproduces upstream definitions and theorem signatures verbatim."
+  divergences: "Namespace flattened from Arxiv.«2408.13346» to plain ASCII Arxiv2408_13346 for Palomar leanexport/comparator compatibility; all definitions and theorem signatures match upstream verbatim."
 
 review:
   status: "self-assessed"
@@ -65,10 +65,10 @@ review:
   notes: "Verified zero sorry and standard axioms via Lean 4 kernel check."
 
 alignment:
-  namespace: "Arxiv.«2408.13346»"
+  namespace: "Arxiv2408_13346"
   statements:
     - source: "FormalConjectures/Arxiv/2408.13346/PartitionsElementarySymmetric.lean: oddCount_three_ge_distinctCount_three"
-      lean: "Arxiv.«2408.13346».oddCount_three_ge_distinctCount_three"
+      lean: "Arxiv2408_13346.oddCount_three_ge_distinctCount_three"
       module: "Challenge"
       status: "proved"
       note: "Exact match to the Formal Conjectures open conjecture statement."

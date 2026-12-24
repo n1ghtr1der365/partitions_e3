@@ -4,7 +4,7 @@ public import PartitionsE3.Defs
 
 @[expose] public section
 
-namespace Arxiv.«2408.13346»
+namespace Arxiv2408_13346
 
 open Finset Multiset
 
@@ -263,4 +263,4 @@ lemma p3_le_sq (n : ℕ) : p3 n ≤ n * n := by
       ≤ (Finset.range n ×ˢ Finset.range n).card := Finset.card_le_card hsub
     _ = n * n := by simp
 
-end Arxiv.«2408.13346»
+end Arxiv2408_13346

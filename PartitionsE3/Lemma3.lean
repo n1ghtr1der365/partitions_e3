@@ -4,7 +4,7 @@ public import PartitionsE3.Defs
 
 @[expose] public section
 
-namespace Arxiv.«2408.13346»
+namespace Arxiv2408_13346
 
 open Finset Multiset
 
@@ -520,5 +520,5 @@ theorem lemma3_main {n : ℕ} (hn : 110 ≤ n) :
   have h3 := mul_887_G_S_le_D (by omega : 20 ≤ n)
   nlinarith
 
-end Arxiv.«2408.13346»
+end Arxiv2408_13346
 

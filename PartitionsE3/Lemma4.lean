@@ -7,7 +7,7 @@ public import Mathlib.Data.Nat.Log
 
 @[expose] public section
 
-namespace Arxiv.«2408.13346»
+namespace Arxiv2408_13346
 
 open Finset Multiset
 
@@ -1125,4 +1125,4 @@ theorem oddCount_three_ge_distinctCount_three_of_ge_100000 {n : ℕ} (hn : 10000
     exact Nat.le_of_mul_le_mul_left hmul hpos
   omega
 
-end Arxiv.«2408.13346»
+end Arxiv2408_13346

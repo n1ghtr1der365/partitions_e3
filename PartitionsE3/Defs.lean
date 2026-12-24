@@ -7,7 +7,7 @@ public import Mathlib.Data.Set.Card
 
 @[expose] public section
 
-namespace Arxiv.«2408.13346»
+namespace Arxiv2408_13346
 
 /-- $\mathrm{pre}_j(\lambda)$: the multiset of products of $j$ parts of $\lambda$ chosen at
 distinct positions, that is, the monomials of $e_j$ evaluated at the parts of $\lambda$. -/
@@ -55,4 +55,4 @@ def distGoodS10 (n : ℕ) : Finset (Nat.Partition n) :=
 /-- $R_S(n)$: number of distinct-part partitions of `n` whose intersection with `S10` is good. -/
 def R_S (n : ℕ) : ℕ := (distGoodS10 n).card
 
-end Arxiv.«2408.13346»
+end Arxiv2408_13346

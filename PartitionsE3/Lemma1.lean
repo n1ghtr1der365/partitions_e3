@@ -4,7 +4,7 @@ public import PartitionsE3.Defs
 
 @[expose] public section
 
-namespace Arxiv.«2408.13346»
+namespace Arxiv2408_13346
 
 open Finset Multiset
 
@@ -387,4 +387,4 @@ theorem oddCount_ge_one_add_D {n : ℕ} (hn : 3 ≤ n) :
     omega
   omega
 
-end Arxiv.«2408.13346»
+end Arxiv2408_13346

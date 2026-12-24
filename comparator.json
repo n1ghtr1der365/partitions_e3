@@ -1,11 +1,11 @@
 {
   "challenge_module": "Challenge",
   "solution_module": "Solution",
-  "theorem_names": ["Arxiv.«2408.13346».oddCount_three_ge_distinctCount_three"],
+  "theorem_names": ["Arxiv2408_13346.oddCount_three_ge_distinctCount_three"],
   "definition_names": [
-    "Arxiv.«2408.13346».pre",
-    "Arxiv.«2408.13346».oddCount",
-    "Arxiv.«2408.13346».distinctCount"
+    "Arxiv2408_13346.pre",
+    "Arxiv2408_13346.oddCount",
+    "Arxiv2408_13346.distinctCount"
   ],
   "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
   "enable_nanoda": true
