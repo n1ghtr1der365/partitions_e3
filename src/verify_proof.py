@@ -221,7 +221,7 @@ def main():
         o3_lb = 1 + D[n - 2]
         if o3_lb < d3_ub:
             need_exact_o3.append((n, o3_lb, d3_ub, p3_n, d_ge4_nodup))
-    print(f"      1 + D(n - 2) >= 1 + p_3(n) + |D_{{>=4}}^nodup(n)| already holds for all n in [21, 78] except {len(need_exact_o3)} values: {[x[0] for x in need_exact_o3]}", flush=True)
+    print(f"      1 + D(n - 2) >= 1 + p_3(n) + |D_{{>=4}}^nodup(n)| already holds for all n in [21, 79] except {len(need_exact_o3)} values: {[x[0] for x in need_exact_o3]}", flush=True)
 
     # For those remaining values (all small n <= 50!), compute EXACT o_3(n) and d_3(n)!
     for n, o3_lb, d3_ub, p3_n, d_ge4_nodup in need_exact_o3:

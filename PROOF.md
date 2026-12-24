@@ -154,4 +154,4 @@ $$
 
 - **Case 3 ($47 \le n \le 79$):** [`src/verify_proof.py`](src/verify_proof.py) enumerates $\mathcal{D}(n)$ directly and verifies $1 + D(n - 2) \ge 1 + p_3(n) + |\{\lambda \in \mathcal{D}_{\ge 4}(n) : \mathrm{pre}_3(\lambda) \text{ is Nodup}\}| \ge d_3(n)$ for every $47 \le n \le 79$.
 
-- **Case 4 ($21 \le n \le 46$):** [`src/verify_proof.py`](src/verify_proof.py) computes exact $o_3(n)$ directly from $\mathcal{O}(n)$ and verifies $o_3(n) \ge 1 + p_3(n) + |\{\lambda \in \mathcal{D}_{\ge 4}(n) : \mathrm{pre}_3(\lambda) \text{ is Nodup}\}| \ge d_3(n)$ for every $21 \le n \le 46$ (minimum margin $+1$ at $n = 22$, $+2$ at $n = 24$, growing monotonically to $+466$ at $n = 46$). $\blacksquare$
+- **Case 4 ($21 \le n \le 46$):** [`src/verify_proof.py`](src/verify_proof.py) computes exact $o_3(n)$ directly from $\mathcal{O}(n)$ and verifies $o_3(n) \ge 1 + p_3(n) + |\{\lambda \in \mathcal{D}_{\ge 4}(n) : \mathrm{pre}_3(\lambda) \text{ is Nodup}\}| \ge d_3(n)$ for every $21 \le n \le 46$ (minimum margin $+1$ at $n = 22$, $+2$ at $n = 24$, reaching $+466$ at $n = 46$). $\blacksquare$
