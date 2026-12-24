@@ -1,8 +1,12 @@
 {
   "challenge_module": "Challenge",
   "solution_module": "Solution",
-  "theorem_names": ["REPLACE_NAMESPACE.REPLACE_THEOREM"],
-  "definition_names": ["REPLACE_NAMESPACE.REPLACE_DEF"],
+  "theorem_names": ["Arxiv.«2408.13346».oddCount_three_ge_distinctCount_three"],
+  "definition_names": [
+    "Arxiv.«2408.13346».pre",
+    "Arxiv.«2408.13346».oddCount",
+    "Arxiv.«2408.13346».distinctCount"
+  ],
   "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
   "enable_nanoda": true
 }

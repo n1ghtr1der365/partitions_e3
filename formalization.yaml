@@ -4,7 +4,9 @@ version: "v0.4"
 project:
   name: "Partitions and Elementary Symmetric Polynomials: o_3(n) >= d_3(n) (arXiv:2408.13346)"
   description: >-
-    REPLACE_DESCRIPTION
+    Complete elementary proof and Lean 4 formalization of Conjecture 1(ii) of Ballantine, Beck,
+    and Merca (arXiv:2408.13346): for every integer n >= 21, the number o_3(n) of all-odd
+    multisets in pre_3(P(n)) is at least the number d_3(n) of nodup multisets in pre_3(P(n)).
   authors:
     - "n1ghtr1der365"
   license: "Apache-2.0"
@@ -12,22 +14,22 @@ project:
     - "n1ghtr1der365"
 
 classification:
-  arxiv: ["math.CO"]
-  msc2020: ["05C99"]
+  arxiv: ["math.CO", "math.NT"]
+  msc2020: ["05A17", "11P81"]
 
 sources:
-  - title: "REPLACE_ORIGINAL_PROOF_TITLE"
+  - title: "Elementary Proof of Ballantine-Beck-Merca Conjecture 1(ii)"
     type: "original-proof"
     relationship: "other"
-    note: "Self-contained proof and Lean 4 formalization. (Remove this entry only if formalizing an already-published proof.)"
-  - title: "REPLACE_PAPER_TITLE"
-    id: "https://arxiv.org/abs/REPLACE_ARXIV_ID"
+    note: "Self-contained elementary proof (zero analytic number theory) and Lean 4 formalization."
+  - title: "Partitions and elementary symmetric polynomials - an experimental approach"
+    id: "https://arxiv.org/abs/2408.13346"
     type: "paper"
-    location: "arXiv:REPLACE_ARXIV_ID"
+    location: "arXiv:2408.13346"
     relationship: "background"
-    note: "Underlying paper(s) stating or motivating the conjecture."
-  - title: "Formal Conjectures: REPLACE_STATEMENT_NAME"
-    id: "https://github.com/google-deepmind/formal-conjectures/blob/REPLACE_COMMIT/FormalConjectures/REPLACE_PATH.lean"
+    note: "Underlying paper stating Conjecture 1(ii)."
+  - title: "Formal Conjectures: Arxiv/2408.13346/PartitionsElementarySymmetric"
+    id: "https://github.com/google-deepmind/formal-conjectures/blob/5f2098d/FormalConjectures/Arxiv/2408.13346/PartitionsElementarySymmetric.lean"
     type: "formalization"
     location: "https://github.com/google-deepmind/formal-conjectures"
     relationship: "background"
@@ -35,7 +37,7 @@ sources:
     note: "Upstream Lean 4 statement of the open conjecture and auxiliary definitions."
 
 status:
-  scope: "REPLACE_SCOPE"
+  scope: "full_theorem"
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -43,19 +45,17 @@ status:
 automation:
   methods:
     - method: "agent"
-      models: ["REPLACE_MODEL_NAME (e.g., Gemini via Antigravity agentic workflow)"]
+      models: ["Gemini via Antigravity agentic workflow"]
       framework: "Antigravity"
       tool_setup: "Human-guided AI-assisted mathematical discovery and Lean 4 formalization compiled via Lake."
       cost:
-        wall_time: "REPLACE_TIME"
+        wall_time: "TBD"
         spend_usd: "subscription-based"
         hardware: "local machine"
   spend_usd: "subscription-based"
   notes: "Kernel-checked with Lean 4 (0 errors, 0 warnings, 0 sorry)."
 
 fidelity:
-  # For partial_result or ASCII-flattened namespaces (e.g. Arxiv.«2603.05100» -> Arxiv2603_05100),
-  # explicitly document every restricted hypothesis and namespace change here.
   divergences: "none known; Challenge.lean reproduces upstream definitions and theorem signatures verbatim."
 
 review:
@@ -65,10 +65,10 @@ review:
   notes: "Verified zero sorry and standard axioms via Lean 4 kernel check."
 
 alignment:
-  namespace: "REPLACE_NAMESPACE"
+  namespace: "Arxiv.«2408.13346»"
   statements:
-    - source: "FormalConjectures/REPLACE_PATH.lean: REPLACE_THEOREM"
-      lean: "REPLACE_NAMESPACE.REPLACE_THEOREM"
+    - source: "FormalConjectures/Arxiv/2408.13346/PartitionsElementarySymmetric.lean: oddCount_three_ge_distinctCount_three"
+      lean: "Arxiv.«2408.13346».oddCount_three_ge_distinctCount_three"
       module: "Challenge"
       status: "proved"
       note: "Exact match to the Formal Conjectures open conjecture statement."
