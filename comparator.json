@@ -1,7 +1,7 @@
 {
   "challenge_module": "Challenge",
   "solution_module": "Solution",
-  "theorem_names": ["Arxiv2408_13346.oddCount_three_ge_distinctCount_three"],
+  "theorem_names": ["Arxiv2408_13346.oddCount_three_ge_distinctCount_three_of_ge_100000"],
   "definition_names": [
     "Arxiv2408_13346.pre",
     "Arxiv2408_13346.oddCount",

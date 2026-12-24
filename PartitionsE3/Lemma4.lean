@@ -1071,7 +1071,7 @@ lemma D_iter_bound {a k : ℕ} (ha : 99102 ≤ a + 1) :
     have hsub : a + k + 1 - 1 = a + k := by omega
     rw [hsub] at hstep
     calc 43 ^ (k + 1) * D (a + (k + 1))
-        = 43 ^ k * (43 * D (a + k + 1)) := by rw [pow_succ]; ring
+        = 43 ^ k * (43 * D (a + k + 1)) := by rw [pow_succ, ← Nat.add_assoc]; ring
       _ ≤ 43 ^ k * (44 * D (a + k)) := Nat.mul_le_mul_left _ hstep
       _ = 44 * (43 ^ k * D (a + k)) := by ring
       _ ≤ 44 * (44 ^ k * D a) := Nat.mul_le_mul_left _ ih

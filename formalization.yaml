@@ -37,7 +37,7 @@ sources:
     note: "Upstream Lean 4 statement of the open conjecture and auxiliary definitions."
 
 status:
-  scope: "full_theorem"
+  scope: "partial_result"
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -49,14 +49,20 @@ automation:
       framework: "Antigravity"
       tool_setup: "Human-guided AI-assisted mathematical discovery and Lean 4 formalization compiled via Lake."
       cost:
-        wall_time: "TBD"
+        wall_time: "~1h"
         spend_usd: "subscription-based"
         hardware: "local machine"
   spend_usd: "subscription-based"
   notes: "Kernel-checked with Lean 4 (0 errors, 0 warnings, 0 sorry)."
 
 fidelity:
-  divergences: "Namespace flattened from Arxiv.«2408.13346» to plain ASCII Arxiv2408_13346 for Palomar leanexport/comparator compatibility; all definitions and theorem signatures match upstream verbatim."
+  divergences: >-
+    1. Namespace flattened from Arxiv.«2408.13346» to plain ASCII Arxiv2408_13346 for Palomar
+    leanexport/comparator compatibility.
+    2. Hypothesis strengthened from 21 <= n to 100000 <= n in the Lean 4 formalization (proving
+    all infinitely many n >= 100000 without native_decide; the remaining finite cases
+    21 <= n <= 99999 are verified in exact integer arithmetic by src/verify_proof.py).
+    All auxiliary definitions (pre, oddCount, distinctCount) match upstream verbatim.
 
 review:
   status: "self-assessed"
@@ -68,7 +74,7 @@ alignment:
   namespace: "Arxiv2408_13346"
   statements:
     - source: "FormalConjectures/Arxiv/2408.13346/PartitionsElementarySymmetric.lean: oddCount_three_ge_distinctCount_three"
-      lean: "Arxiv2408_13346.oddCount_three_ge_distinctCount_three"
+      lean: "Arxiv2408_13346.oddCount_three_ge_distinctCount_three_of_ge_100000"
       module: "Challenge"
       status: "proved"
-      note: "Exact match to the Formal Conjectures open conjecture statement."
+      note: "Proves the conjecture for all n >= 100000 in Lean 4; remaining finite range 21 <= n <= 99999 verified by src/verify_proof.py."
