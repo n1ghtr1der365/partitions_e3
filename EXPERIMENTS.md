@@ -1,13 +1,10 @@
 # Experiments Log — `partitions_e3` (`arXiv:2408.13346`)
 
-## 2026-12-24 — Category Sweep, Openness Check & Triage
+## 2026-12-24 — Openness Check, Calibration & Proof Log
 
-### Sweep & Candidate Comparison
-Swept `WrittenOnTheWallII` and `Arxiv` (`origin/main @ 5f2098d`):
-- `WrittenOnTheWallII/GraphConjecture180`: 0 PRs, 0 repos. 8-worker SA (~1.5M evals across $n = 9..15$) + structured graph zoo hit `gap = 0` repeatedly, never `< 0`.
-- `Arxiv/2409.17724/ForestCuts`: 0 PRs, 0 relevant repos. 8-worker SA (~6.6M evals across $n = 9..15$, $m = 3n - 7$) hit `best_forest_cuts = 1`, never `0`.
-- `Arxiv/2603.22010/BollobasMeir`: Already has external work (`lavidal/SolvedConjectures`, `shaivsaga/formal-math-shelf`).
-- **`Arxiv/2408.13346/PartitionsElementarySymmetric` (selected):** 0 PRs, 0 repos, 0 Palomar entries, and a direct elementary proof angle!
+### Openness Check
+Checked `FormalConjectures/Arxiv/2408.13346/PartitionsElementarySymmetric.lean` (`origin/main @ 5f2098d`):
+- 0 PRs, 0 external GitHub repos/code hits, 0 Palomar entries, and a direct elementary proof angle.
 
 ### Brute-Force Calibration ($n = 18..26$)
 Exact brute-force enumeration of all partitions $\mathcal{P}(n)$ matching Lean's `oddCount 3 n` and `distinctCount 3 n`:
