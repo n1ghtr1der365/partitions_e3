@@ -1,0 +1,8 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": ["REPLACE_NAMESPACE.REPLACE_THEOREM"],
+  "definition_names": ["REPLACE_NAMESPACE.REPLACE_DEF"],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
+  "enable_nanoda": true
+}
