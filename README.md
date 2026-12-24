@@ -1,6 +1,6 @@
 # Partitions and Elementary Symmetric Polynomials: $o_3(n) \ge d_3(n)$
 
-**Status:** `HYPOTHESIS` (Initialized after live openness check and 5-minute triage showing a concrete elementary proof path; no new proof claimed yet.)
+**Status:** `CANDIDATE_NEW` — complete elementary mathematical proof in [`PROOF.md`](PROOF.md), with all finite cases ($21 \le n \le 100\,000$) and tail constants independently verified in exact integer arithmetic by [`src/verify_proof.py`](src/verify_proof.py). Lean 4 formalization pending.
 
 ## Problem Statement
 

@@ -25,3 +25,11 @@ Exact brute-force enumeration of all partitions $\mathcal{P}(n)$ matching Lean's
 - Injectivity of $\mathrm{pre}_3$ on $\mathcal{O}_{\ge 2\text{ ones}}(n)$ gives $o_3(n) \ge 1 + D(n - 2)$.
 - Forbidding $a b = c d$ inside $S = \{1, 2, 3, 4, 5, 6, 8, 9, 10, 12\}$ leaves $585 / 1024 = 57.1\%$ of subsets.
 - Numerically, $D(n - 2) \ge p_3(n) + D_4(n) + R_S(n)$ holds for all $n \ge 90$ (checked up to $n = 200$).
+
+### Complete Elementary Proof & Exact Verification
+- Designed a 100% elementary proof (zero complex analysis / Hardy–Ramanujan) combining:
+  1. Injectivity of $\mathrm{pre}_3$ on $\mathcal{O}_{\ge 2}(n)$ $\implies o_3(n) \ge 1 + D(n - 2)$,
+  2. Forbidden $a b = c d$ on $S = \{1,2,3,4,5,6,8,9,10,12\}$ ($585/1024$ good) $\implies d_3(n) \le 1 + p_3(n) + R_S(n)$ for $n \ge 40$,
+  3. Monotonicity of $G_S(m)$ for $m \ge 19$ + greedy matching of $547/585$ good subsets $\implies D(n-2) - R_S(n) \ge \frac{430}{1024} D(n-50) - \frac{38}{887} D(n+42)$ for $n \ge 82$,
+  4. Power-of-2 injection on $\mathcal{O}_{\text{no } 1}(m)$ + $\binom{3t}{t}/(m+1)$ lower bound on $D(m)$ + exact induction from $t = 199$ ($m \ge 99\,102$) $\implies D(m-1) \ge \frac{43}{44} D(m)$ and $D(m) \ge 150 m^2$, closing all $n \ge 100\,000$.
+- `python src/verify_proof.py` verified every finite case ($21 \le n \le 100\,000$) and every tail constant in exact integer arithmetic in ~7.9s. Written up in `PROOF.md`.
