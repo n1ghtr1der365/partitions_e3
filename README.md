@@ -1,8 +1,37 @@
-# Elementary Proof & Lean 4 Formalization of Ballantine–Beck–Merca Conjecture 1(ii)
-
-> **Conjecture 1(ii) (`arXiv:2408.13346`):** For every integer $n \ge 21$, $o_3(n) \ge d_3(n)$.
+# Ballantine–Beck–Merca Conjecture 1(ii): $o_3(n) \ge d_3(n)$
 
 This repository contains a **complete, self-contained elementary proof** (requiring zero analytic number theory) of Conjecture 1(ii) of Ballantine, Beck, and Merca (*Partitions and elementary symmetric polynomials — an experimental approach*, [`arXiv:2408.13346`](https://arxiv.org/abs/2408.13346)) for **all $n \ge 21$**, together with a **zero-`sorry`, zero-`native_decide` Lean 4 formalization** of the entire infinite tail **$n \ge 100\,000$**.
+
+---
+
+## The Problem
+
+By Euler's classical partition theorem (1748), the number of partitions of $n$ into **odd parts** equals the number of partitions of $n$ into **distinct parts**.
+
+Ballantine, Beck, and Merca (`arXiv:2408.13346`) study an analogue of Euler's theorem obtained by passing every partition through the monomials of an elementary symmetric polynomial. Given an integer partition $\lambda = (\lambda_1, \dots, \lambda_\ell)$ of $n$, define $\mathrm{pre}_j(\lambda)$ to be the multiset of all products of $j$ parts chosen from distinct positions:
+
+$$\mathrm{pre}_j(\lambda) = \lbrace \lambda_{i_1} \lambda_{i_2} \cdots \lambda_{i_j} \mid 1 \le i_1 < i_2 < \cdots < i_j \le \ell \rbrace.$$
+
+For example, at $n = 11$ and $j = 3$:
+- For $\lambda = (5, 3, 2, 1)$, the four triple products are $5\cdot 3\cdot 2 = 30$, $5\cdot 3\cdot 1 = 15$, $5\cdot 2\cdot 1 = 10$, and $3\cdot 2\cdot 1 = 6$, so $\mathrm{pre}_3(\lambda) = \lbrace 30, 15, 10, 6 \rbrace$. All elements are pairwise distinct, though some are even.
+- For $\lambda' = (5, 3, 1, 1, 1)$, all parts are odd, so every triple product in $\mathrm{pre}_3(\lambda')$ is odd, even though values repeat (e.g., $5 \cdot 3 \cdot 1 = 15$ occurs three times).
+- Any partition with fewer than $3$ parts maps to the empty multiset $\emptyset$, which is vacuously both all-odd and pairwise distinct.
+
+As $\lambda$ ranges over all partitions $\mathcal{P}(n)$ of $n$, we count the **distinct multisets** in the image $\mathrm{pre}_3(\mathcal{P}(n))$ satisfying each condition:
+
+$$o_3(n) = \bigl|\lbrace m \in \mathrm{pre}_3(\mathcal{P}(n)) \mid \text{every element of } m \text{ is odd} \rbrace\bigr|,$$
+
+$$d_3(n) = \bigl|\lbrace m \in \mathrm{pre}_3(\mathcal{P}(n)) \mid m \text{ has pairwise distinct elements} \rbrace\bigr|.$$
+
+When $j = 1$, $\mathrm{pre}_1(\lambda) = \lambda$, so $o_1(n) = d_1(n)$ identically by Euler's theorem. For $j = 3$, two competing effects break the exact equality:
+1. **Small-length partitions boost $d_3(n)$:** Every partition of length $3$ has a singleton multiset $\mathrm{pre}_3(\lambda) = \lbrace abc \rbrace$, which is automatically duplicate-free. For small $n \le 20$, these short partitions can push $d_3(n)$ above $o_3(n)$.
+2. **Collisions and multiplicative constraints:** The map $\mathrm{pre}_3$ is not injective on $\mathcal{P}(n)$ (a collision exists at $n = 234$; see `arXiv:2606.00420`), so $o_3(n)$ cannot simply be equated to the number of odd-part partitions. Conversely, for a partition of length $\ge 5$ to have all distinct triple products, it cannot even contain four parts satisfying $ab = cd$ (since $abx = cdx$ for any fifth part $x$).
+
+**Theorem (Ballantine–Beck–Merca Conjecture 1(ii)).** For every integer $n \ge 21$,
+
+$$d_3(n) \le o_3(n).$$
+
+Upstream formal statement: [`FormalConjectures/Arxiv/2408.13346/PartitionsElementarySymmetric.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Arxiv/2408.13346/PartitionsElementarySymmetric.lean).
 
 ---
 
@@ -14,45 +43,43 @@ This repository contains a **complete, self-contained elementary proof** (requir
 | **Exact Finite & Constant Verifier** (`src/verify_proof.py`) | **$21 \le n \le 100\,000$** + all tail constants | Exact arbitrary-precision integer arithmetic (~8s) | Python 3 standard library only |
 | **Complete Elementary Proof** (`PROOF.md`) | **All $n \ge 21$** | Human-readable proof matching Lean 4 + `verify_proof.py` | Self-contained (zero Hardy–Ramanujan asymptotics) |
 
-**Why the split at $n = 100\,000$?**  
-To remain strictly compatible with Palomar Registry verification, the Lean 4 formalization avoids `native_decide` (which introduces the compiler axiom `Lean.ofReduceBool`). Evaluating a $100\,000$-entry partition DP table purely inside Lean 4's call-by-name kernel is computationally prohibitive, so the Lean 4 proof establishes all infinitely many cases $n \ge 100\,000$ while [`src/verify_proof.py`](src/verify_proof.py) independently checks every remaining finite case $21 \le n \le 99\,999$ in exact integer arithmetic.
+**Why is the Lean 4 theorem stated for $n \ge 100\,000$?**  
+To remain strictly compatible with Palomar Registry verification, the Lean 4 formalization avoids `native_decide` (which introduces the untrusted compiler axiom `Lean.ofReduceBool`). Evaluating a $100\,000$-entry partition DP table purely inside Lean 4's call-by-name kernel is computationally prohibitive, so the Lean 4 proof settles all infinitely many cases $n \ge 100\,000$ while [`src/verify_proof.py`](src/verify_proof.py) independently checks every remaining finite case $21 \le n \le 99\,999$ in exact integer arithmetic.
 
 ---
 
-## Problem Statement
+## How the Proof Works
 
-For an integer partition $\lambda \in \mathcal{P}(n)$, let $\mathrm{pre}_3(\lambda)$ denote the multiset of all products of $3$ parts of $\lambda$ chosen at distinct positions (the monomials of the elementary symmetric polynomial $e_3$ evaluated at the parts of $\lambda$). Define:
-- $o_3(n) = \bigl|\{m \in \mathrm{pre}_3(\mathcal{P}(n)) : \forall x \in m,\; x \text{ is odd}\}\bigr|$,
-- $d_3(n) = \bigl|\{m \in \mathrm{pre}_3(\mathcal{P}(n)) : m \text{ has pairwise distinct elements}\}\bigr|$.
-
-**Theorem (Ballantine–Beck–Merca Conjecture 1(ii)).** *For every integer $n \ge 21$, $d_3(n) \le o_3(n)$.*
-
-Upstream formal statement: [`FormalConjectures/Arxiv/2408.13346/PartitionsElementarySymmetric.lean`](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Arxiv/2408.13346/PartitionsElementarySymmetric.lean).
-
----
-
-## Proof Architecture
-
-Although $\mathrm{pre}_3$ is not globally injective on $\mathcal{P}(n)$ (a collision occurs at $n = 234$; see `arXiv:2606.00420`), the proof avoids collisions entirely via four elementary lemmas:
+The proof bypasses both global non-injectivity of $\mathrm{pre}_3$ and analytic partition asymptotics via four elementary steps:
 
 1. **Injective lower bound on $o_3(n)$ ([`PartitionsE3/Lemma1.lean`](PartitionsE3/Lemma1.lean)):**  
-   Restricted to odd-part partitions containing at least two $1$s ($\mathcal{O}_{\ge 2}(n)$), $\mathrm{pre}_3$ is **strictly injective**: the multiplicity of $1$ in $\mathrm{pre}_3(\lambda)$ is $\binom{c}{3}$, and the remaining parts $1 < y_1 \le \dots \le y_r$ are uniquely recovered by peeling off the minimum remaining product $1 \cdot 1 \cdot y_t = y_t$ at each step. By Euler's partition theorem (`Nat.Partition.card_odds_eq_card_distincts`),
+   Restrict $\mathrm{pre}_3$ to odd-part partitions containing at least two $1$s. On this subset, $\mathrm{pre}_3$ **is strictly injective**: the multiplicity of $1$ in $\mathrm{pre}_3(\lambda)$ equals $\binom{c}{3}$ (recovering the number $c$ of $1$s), and the remaining parts $1 < y_1 \le \dots \le y_r$ are uniquely reconstructed by peeling off the smallest remaining product $1 \cdot 1 \cdot y_t = y_t$ one part at a time. Combining this with Euler's theorem (`Nat.Partition.card_odds_eq_card_distincts`) yields
+
    $$o_3(n) \ge 1 + D(n - 2) \qquad (n \ge 3),$$
-   where $D(m)$ is the number of partitions of $m$ into distinct parts.
+
+   where $D(m)$ denotes the number of partitions of $m$ into distinct parts.
 
 2. **Forbidden 4-tuple upper bound on $d_3(n)$ ([`PartitionsE3/Lemma2.lean`](PartitionsE3/Lemma2.lean)):**  
-   For $\ell(\lambda) \ge 4$, `Nodup (pre 3 λ)` forces all parts of $\lambda$ to be distinct; for $\ell(\lambda) \ge 5$, it forbids any 4-tuple $\{a, b, c, d\} \subseteq \lambda$ with $a b = c d$ (since $a b x = c d x$ for any fifth part $x$). Restricting to $S_{10} = \{1, 2, 3, 4, 5, 6, 8, 9, 10, 12\}$, only **585 of 1024** subsets ($57.1\%$) avoid the 17 equal-pair-product 4-tuples, yielding
-   $$d_3(n) \le 1 + p_3(n) + R_S(n) \qquad (n \ge 40), \qquad p_3(n) \le n^2.$$
+   For $\ell(\lambda) \ge 4$, duplicate-free $\mathrm{pre}_3(\lambda)$ forces all parts of $\lambda$ to be distinct; for $\ell(\lambda) \ge 5$, it forbids any 4-tuple $\lbrace a, b, c, d \rbrace \subseteq \lambda$ with $ab = cd$. Testing just the 10-element set $S_{10} = \lbrace 1, 2, 3, 4, 5, 6, 8, 9, 10, 12 \rbrace$ already eliminates **439 of its 1024 subsets** (leaving 585 admissible subsets, or $57.1\%$), giving
 
-3. **Monotonicity of $G_S$ & Abel summation ([`PartitionsE3/Lemma3.lean`](PartitionsE3/Lemma3.lean)):**  
-   The restricted distinct-part count $G_S(m) = |\{\lambda \in \mathcal{D}(m) : \lambda \cap S_{10} = \emptyset\}|$ is non-decreasing for $m \ge 19$ (and satisfies $G_S(k) \le G_S(m)$ for all $k \le m$ whenever $m \ge 20$). Abel summation over the $S_{10}$ subset-sum histogram gives
+   $$d_3(n) \le 1 + p_3(n) + R_S(n) \qquad (n \ge 40), \qquad p_3(n) \le n^2,$$
+
+   where $p_3(n)$ counts 3-part partitions and $R_S(n)$ counts distinct-part partitions whose intersection with $S_{10}$ is admissible.
+
+3. **Monotonicity of $G_S$ and Abel summation ([`PartitionsE3/Lemma3.lean`](PartitionsE3/Lemma3.lean)):**  
+   Let $G_S(m)$ count distinct-part partitions of $m$ disjoint from $S_{10}$. We prove $G_S$ is non-decreasing for $m \ge 19$ (and $G_S(k) \le G_S(m)$ for all $k \le m$ whenever $m \ge 20$). Applying Abel summation over the subset-sum histogram of $S_{10}$ converts the 43% density drop into an explicit linear inequality relating $R_S(n)$ and $D$:
+
    $$1024 \cdot 887 \cdot R_S(n) + 430 \cdot 887 \cdot D(n - 50) \le 1024 \cdot 887 \cdot D(n - 2) + 38 \cdot 1024 \cdot D(n + 42) \qquad (n \ge 110).$$
 
-4. **Elementary growth & quadratic lower bound on $D(m)$ ([`PartitionsE3/Lemma4.lean`](PartitionsE3/Lemma4.lean)):**  
-   A power-of-2 injection on odd-part partitions with no part $1$, combined with a binomial lower bound $\binom{3t}{t} \le (m + 1) D(m)$ and induction from $t = 199$ ($m \ge 99\,102$), proves $43 D(m) \le 44 D(m - 1)$ and $150 m^2 \le D(m)$ for all $m \ge 99\,102$. Combining Lemmas 1–4 establishes **$d_3(n) \le o_3(n)$ for all $n \ge 100\,000$**.
+4. **Elementary growth and quadratic lower bound on $D(m)$ ([`PartitionsE3/Lemma4.lean`](PartitionsE3/Lemma4.lean)):**  
+   A power-of-2 injection on odd-part partitions with no part $1$, combined with a binomial lower bound $\binom{3t}{t} \le (m + 1) D(m)$ and induction from $t = 199$ ($m \ge 99\,102$), proves
+
+   $$43 \, D(m) \le 44 \, D(m - 1) \qquad \text{and} \qquad 150 \, m^2 \le D(m) \qquad (m \ge 99\,102).$$
+
+   Iterating the ratio bound 92 times from $n - 50$ to $n + 42$ closes **$d_3(n) \le o_3(n)$ for all $n \ge 100\,000$**.
 
 5. **Finite verification for $21 \le n \le 99\,999$ ([`src/verify_proof.py`](src/verify_proof.py)):**  
-   Verifies $D(n - 2) \ge p_3(n) + R_S(n)$ for all $80 \le n \le 100\,000$ via Euler's pentagonal recurrence (cross-checked against direct DP), and checks $21 \le n \le 79$ directly by exact partition enumeration.
+   Checks $D(n - 2) \ge p_3(n) + R_S(n)$ for all $80 \le n \le 100\,000$ via Euler's pentagonal recurrence (cross-checked against direct DP), and verifies $21 \le n \le 79$ directly by exact partition enumeration.
 
 ---
 
