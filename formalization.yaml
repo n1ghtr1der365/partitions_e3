@@ -4,11 +4,11 @@ version: "v0.4"
 project:
   name: "Partitions and Elementary Symmetric Polynomials: o_3(n) >= d_3(n) (arXiv:2408.13346)"
   description: >-
-    Lean 4 formalization checked by Comparator proving Conjecture 1(ii) of Ballantine, Beck,
-    and Merca (arXiv:2408.13346) for every integer n >= 100,000: the number o_3(n) of all-odd
+    Complete Lean 4 formalization checked by Comparator proving Conjecture 1(ii) of Ballantine,
+    Beck, and Merca (arXiv:2408.13346) for every integer n >= 21: the number o_3(n) of all-odd
     multisets in pre_3(P(n)) is at least the number d_3(n) of nodup multisets in pre_3(P(n)).
-    A separate exact-integer Python script (src/verify_proof.py, outside Lean) independently
-    checks the remaining finite range 21 <= n <= 99,999.
+    All ranges (21 <= n < 80, 80 <= n < 12,600, and n >= 12,600) are formally proved inside the
+    Lean 4 kernel with zero sorry, zero native_decide, and standard axioms only.
   authors:
     - "n1ghtr1der365"
   license: "Apache-2.0"
@@ -25,7 +25,7 @@ sources:
     relationship: "other"
     note: >-
       Independently developed self-contained elementary proof (zero analytic number theory)
-      and Lean 4 formalization for n >= 100,000. Priority in the broader mathematical
+      and complete Lean 4 formalization for all n >= 21. Priority in the broader mathematical
       literature is unknown and not claimed as exhaustively established: searches of arXiv,
       GitHub, and Palomar on 2026-12-24 found no existing proof of Conjecture 1(ii), but
       unindexed or paywalled literature outside those sources was not searched.
@@ -47,12 +47,12 @@ related_formalizations:
   - id: "https://github.com/google-deepmind/formal-conjectures/blob/5f2098d/FormalConjectures/Arxiv/2408.13346/PartitionsElementarySymmetric.lean"
     relationship: "adapts"
     note: >-
-      Reuses the upstream Lean 4 definitions (pre, oddCount, distinctCount) verbatim under the
-      flattened plain-ASCII namespace Arxiv2408_13346, and proves the conjectured inequality
-      distinctCount 3 n <= oddCount 3 n with the higher threshold 100000 <= n (instead of 21 <= n).
+      Reuses the upstream Lean 4 definitions (pre, oddCount, distinctCount) and theorem statement
+      (distinctCount 3 n <= oddCount 3 n for all 21 <= n) verbatim under the flattened plain-ASCII
+      namespace Arxiv2408_13346, supplying a complete Lean 4 proof with zero sorry.
 
 status:
-  scope: "partial_result"
+  scope: "full_proof"
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -64,20 +64,17 @@ automation:
       framework: "Antigravity"
       tool_setup: "Human-guided AI-assisted mathematical discovery and Lean 4 formalization compiled via Lake."
       cost:
-        wall_time: "~1h"
+        wall_time: "~3h"
         spend_usd: "subscription-based"
         hardware: "local machine"
   spend_usd: "subscription-based"
-  notes: "Kernel-checked with Lean 4 (0 errors, 0 warnings, 0 sorry)."
+  notes: "Kernel-checked with Lean 4 (0 errors, 0 sorry, zero native_decide, standard axioms only)."
 
 fidelity:
   divergences: >-
-    1. Namespace flattened from Arxiv.«2408.13346» to plain ASCII Arxiv2408_13346 for Palomar
-    leanexport/comparator compatibility.
-    2. Hypothesis strengthened from 21 <= n to 100000 <= n in the Lean 4 formalization (proving
-    all infinitely many n >= 100000 without native_decide; the remaining finite cases
-    21 <= n <= 99999 are verified in exact integer arithmetic by src/verify_proof.py).
-    All auxiliary definitions (pre, oddCount, distinctCount) match upstream verbatim.
+    Namespace flattened from Arxiv.«2408.13346» to plain ASCII Arxiv2408_13346 for Palomar
+    leanexport/comparator compatibility. All auxiliary definitions (pre, oddCount, distinctCount)
+    and the theorem statement (21 <= n -> distinctCount 3 n <= oddCount 3 n) match upstream verbatim.
 
 review:
   status: "self-assessed"
@@ -89,7 +86,7 @@ alignment:
   namespace: "Arxiv2408_13346"
   statements:
     - source: "FormalConjectures/Arxiv/2408.13346/PartitionsElementarySymmetric.lean: oddCount_three_ge_distinctCount_three"
-      lean: "Arxiv2408_13346.oddCount_three_ge_distinctCount_three_of_ge_100000"
+      lean: "Arxiv2408_13346.oddCount_three_ge_distinctCount_three"
       module: "Challenge"
       status: "proved"
-      note: "Proves the conjecture for all n >= 100000 in Lean 4; remaining finite range 21 <= n <= 99999 verified by src/verify_proof.py."
+      note: "Complete Lean 4 proof of the conjecture for all n >= 21."
