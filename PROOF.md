@@ -2,7 +2,7 @@
 
 **Target:** Conjecture 1(ii) of C. Ballantine, G. Beck, and M. Merca, *Partitions and elementary symmetric polynomials — an experimental approach*, [`arXiv:2408.13346`](https://arxiv.org/abs/2408.13346) (2024); formalized as `Arxiv.«2408.13346».oddCount_three_ge_distinctCount_three` in `google-deepmind/formal-conjectures`.
 
-**Status:** `CANDIDATE_NEW` — complete elementary proof with all finite checks verified in exact integer arithmetic by [`src/verify_proof.py`](src/verify_proof.py) (7.9s). Zero analytic number theory or Hardy–Ramanujan asymptotics are used.
+**Status:** Complete elementary proof and **full Lean 4 formalization for all $n \ge 21$** (`PartitionsE3/`, `Solution.lean`: zero `sorry`, zero `native_decide`, standard axioms `[propext, Classical.choice, Quot.sound]` only). An independent Python script [`src/verify_proof.py`](src/verify_proof.py) also cross-checks the finite range $21 \le n \le 100\,000$ in exact integer arithmetic. Zero analytic number theory or Hardy–Ramanujan asymptotics are used.
 
 ---
 
@@ -143,15 +143,14 @@ $$
 
 ---
 
-### Completion of the Main Theorem
+### Completion of the Main Theorem (Full Lean 4 Proof for All $n \ge 21$)
 
-- **Case 1 ($n \ge 100\,000$):** For every $m \in [n - 49, n + 42]$, we have $m \ge 99\,951 > 99\,102$. Iterating Lemma 4 across $92$ steps gives $D(n - 50) \ge \bigl(\frac{43}{44}\bigr)^{92} D(n + 42)$. By Lemmas 1–3,
-  $$
-  o_3(n) - d_3(n) \ge D(n - 2) - R_S(n) - p_3(n)
-  \ge \left(\frac{430}{1024}\left(\frac{43}{44}\right)^{92} - \frac{38}{887}\right) D(n + 42) - n^2.
-  $$
-  Exact integer arithmetic verifies $\frac{430}{1024}\bigl(\frac{43}{44}\bigr)^{92} - \frac{38}{887} > \frac{1}{150}$ (in fact $\approx 0.00783 > 0.00667$). By Lemma 4, $\frac{1}{150} D(n + 42) \ge \frac{1}{150} D(n) \ge n^2$, so $o_3(n) \ge d_3(n)$.
+The Lean 4 formalization (`Arxiv2408_13346.oddCount_three_ge_distinctCount_three`) proves $d_3(n) \le o_3(n)$ for every $n \ge 21$ inside the Lean 4 kernel across three complementary ranges:
 
-- **Case 2 ($80 \le n \le 99\,999$):** Using Euler's pentagonal recurrence for $D(n)$ (cross-checked against direct DP on $0 \le n \le 200$) and exact polynomial division by $\prod_{x \in S}(1 + q^x)$ for $G_S(n)$, [`src/verify_proof.py`](src/verify_proof.py) verifies in exact integer arithmetic that $D(n - 2) \ge \lfloor n^2/12 \rfloor + n + R_S(n)$ for every $80 \le n \le 100\,000$. By Lemmas 1 and 2, $o_3(n) \ge d_3(n)$.
+- **Range 1 ($n \ge 12\,600$, [`PartitionsE3/Lemma4.lean`](PartitionsE3/Lemma4.lean)):** Strengthens the elementary lower bound in Lemma 4 using a 2-block construction $2^{7t - 1}\binom{7t}{t} \le (m + 1) D(m)$ (for $103t^2 + 9t \le 4m$) and a weighted stars-and-bars bound on $w(\lambda) \le 44$ (with $m_i$-cancellation). Induction from $t = 22$ ($m \ge 12\,513$) proves $43 D(m) \le 44 D(m - 1)$ and $150 m^2 \le D(m)$ for all $m \ge 12\,513$. Iterating the ratio bound across $92$ steps from $n - 50$ to $n + 42$ closes **$d_3(n) \le o_3(n)$ for all $n \ge 12\,600$** (the earlier $n \ge 100\,000$ theorem is retained as a 1-line corollary).
 
-- **Cases 3 & 4 ($21 \le n \le 79$, conditional procedure in [`src/verify_proof.py`](src/verify_proof.py)):** For each $n \in [21, 79]$, [`src/verify_proof.py`](src/verify_proof.py) first enumerates $\mathcal{D}(n)$ directly and compares the lower bound $1 + D(n - 2)$ against $d_{3,\text{ub}}(n) = 1 + p_3(n) + |\{\lambda \in \mathcal{D}_{\ge 4}(n) : \mathrm{pre}_3(\lambda) \text{ is Nodup}\}|$. This bound already holds for all $47 \le n \le 79$. For the $26$ remaining values ($21 \le n \le 46$) where $1 + D(n - 2) < d_{3,\text{ub}}(n)$, the script computes exact $o_3(n)$ directly from $\mathcal{O}(n)$ and verifies $o_3(n) \ge d_{3,\text{ub}}(n) \ge d_3(n)$ (minimum margin $+1$ at $n = 22$, $+2$ at $n = 24$, reaching $+466$ at $n = 46$). $\blacksquare$
+- **Range 2 ($80 \le n < 12\,600$, [`PartitionsE3/FiniteMidCheck.lean`](PartitionsE3/FiniteMidCheck.lean), [`PartitionsE3/FiniteMid.lean`](PartitionsE3/FiniteMid.lean)):** Proves $D(12\,600) < 2^{350}$ via an elementary 20-block Markov bound at $x = 127/128$, packs the generating-function coefficients of $G_S$, $D$, and $R_S$ up to $N = 12\,600$ into single `Nat` integers in base $2^{351}$ using Kronecker substitution and product-tree multiplication, and checks $D(n - 2) \ge \lfloor n^2/12 \rfloor + n + R_S(n)$ for all $80 \le n < 12\,600$ inside the Lean 4 kernel (`decide +kernel`), with a full algebraic soundness bridge to Lemmas 1 and 2.
+
+- **Range 3 ($21 \le n < 80$, [`PartitionsE3/FiniteSmallCheck.lean`](PartitionsE3/FiniteSmallCheck.lean), [`PartitionsE3/FiniteSmall.lean`](PartitionsE3/FiniteSmall.lean)):** Extends the forbidden-quadruple filter to $S_{11} = \{1,\dots,10,12\}$ together with forbidden singletons in $T_{10} = \{14,15,16,18,20,21,24,27,28,30\}$, packed in base $2^{26}$ (with $D(80) < 2^{26}$ proved via a 16-block Markov bound at $x = 9/10$). Subtracting $D_{\le 3}(n)$ closes $49 \le n < 80$ directly against $1 + D(n - 2)$. For $21 \le n \le 48$, $1\,170$ explicit odd-part partitions are checked in-kernel (`decide +kernel`) to be strictly sorted by $\mathrm{pre}_3$ and disjoint from $\mathcal{O}_{\ge 2}(n)$ via a unified minimum-part sum inequality, closing all remaining cases $21 \le n \le 48$.
+
+*(Independent Python cross-check: [`src/verify_proof.py`](src/verify_proof.py) also independently verifies the 1-block $n \ge 100\,000$ constants, the recurrence-based bound on $80 \le n \le 100\,000$, and exact enumeration on $21 \le n \le 79$.)* $\blacksquare$

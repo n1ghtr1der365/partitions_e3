@@ -39,7 +39,7 @@ noncomputable def distinctCount (j n : ℕ) : ℕ :=
 
 /-- **Conjecture 1(ii) of Ballantine, Beck, and Merca (`arXiv:2408.13346`).**
 $o_3(n) \ge d_3(n)$ for all $n \ge 21$. -/
-theorem oddCount_three_ge_distinctCount_three {n : ℕ} (hn : 21 ≤ n) :
+theorem oddCount_three_ge_distinctCount_three (n : ℕ) (hn : 21 ≤ n) :
     distinctCount 3 n ≤ oddCount 3 n := by
   sorry
 

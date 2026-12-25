@@ -28,7 +28,7 @@ namespace Arxiv2408_13346
 
 /-- **Conjecture 1(ii) of Ballantine, Beck, and Merca (`arXiv:2408.13346`).**
 For every integer $n \ge 21$, $o_3(n) \ge d_3(n)$. -/
-theorem oddCount_three_ge_distinctCount_three {n : ℕ} (hn : 21 ≤ n) :
+theorem oddCount_three_ge_distinctCount_three (n : ℕ) (hn : 21 ≤ n) :
     distinctCount 3 n ≤ oddCount 3 n := by
   by_cases h80 : n < 80
   · exact oddCount_three_ge_distinctCount_three_of_21_lt_80 hn h80
