@@ -714,11 +714,93 @@ private lemma maskToFinset_subset_S11 (mask : ℕ) : maskToFinset mask ⊆ S11Fi
   rw [S11Finset_eq_image]
   exact Finset.image_subset_image (Finset.filter_subset _ _)
 
+private lemma maskSumLen11Aux_eq (mask : ℕ) : ∀ (L : List ℕ) (i s l : ℕ),
+    maskSumLen11Aux mask i L s l =
+      (s + ∑ j ∈ (Finset.range L.length).filter (fun j => (mask &&& (1 <<< (i + j))) != 0), L.getD j 0,
+       l + ((Finset.range L.length).filter (fun j => (mask &&& (1 <<< (i + j))) != 0)).card) := by
+  intro L
+  induction L with
+  | nil => intro i s l; simp [maskSumLen11Aux]
+  | cons x rest ih =>
+    intro i s l
+    unfold maskSumLen11Aux
+    have hbij : ((Finset.range (rest.length + 1)).filter (fun j => (mask &&& (1 <<< (i + j))) != 0)) =
+        (if (mask &&& (1 <<< i)) != 0 then {0} else ∅) ∪
+        (((Finset.range rest.length).filter (fun j => (mask &&& (1 <<< (i + 1 + j))) != 0)).image (· + 1)) := by
+      ext j
+      simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_union, Finset.mem_image]
+      cases j with
+      | zero =>
+        simp only [Nat.add_zero, Nat.zero_lt_succ, true_and, Nat.add_eq_zero_iff, one_ne_zero,
+          and_false, exists_false, or_false]
+        split_ifs with h <;> simp [h]
+      | succ j =>
+        have hnot0 : (j + 1) ∉ (if (mask &&& (1 <<< i)) != 0 then ({0} : Finset ℕ) else ∅) := by
+          split_ifs <;> simp
+        simp only [hnot0, false_or, Nat.add_right_cancel_iff, exists_eq_right]
+        have hidx : i + (j + 1) = i + 1 + j := by omega
+        rw [hidx]
+        exact ⟨fun ⟨h1, h2⟩ => ⟨by omega, h2⟩, fun ⟨h1, h2⟩ => ⟨by omega, h2⟩⟩
+    have hdisj : Disjoint (if (mask &&& (1 <<< i)) != 0 then ({0} : Finset ℕ) else ∅)
+        (((Finset.range rest.length).filter (fun j => (mask &&& (1 <<< (i + 1 + j))) != 0)).image (· + 1)) := by
+      rw [Finset.disjoint_left]
+      intro a ha hb
+      rcases Finset.mem_image.mp hb with ⟨j, _, rfl⟩
+      split_ifs at ha <;> simp at ha
+    have hinj : Function.Injective (fun j : ℕ => j + 1) := fun _ _ h => Nat.succ.inj h
+    by_cases hbit : ((mask &&& (1 <<< i)) != 0) = true
+    · simp only [hbit, ↓reduceIte]
+      rw [ih (i + 1) (s + x) (l + 1)]
+      rw [List.length_cons, hbij, if_pos hbit,
+          Finset.sum_union (by simpa [hbit] using hdisj),
+          Finset.card_union_of_disjoint (by simpa [hbit] using hdisj),
+          Finset.sum_singleton, Finset.card_singleton,
+          Finset.sum_image (fun a _ b _ h => hinj h), Finset.card_image_of_injective _ hinj]
+      simp only [List.getD_cons_zero, List.getD_cons_succ]
+      exact Prod.ext (by omega) (by omega)
+    · simp only [hbit, Bool.false_eq_true, ↓reduceIte]
+      rw [ih (i + 1) s l]
+      rw [List.length_cons, hbij, if_neg hbit, Finset.empty_union,
+          Finset.sum_image (fun a _ b _ h => hinj h), Finset.card_image_of_injective _ hinj]
+      simp only [List.getD_cons_succ]
+
 private lemma maskSumLen11_eq :
     ∀ m : Fin 2048,
       (maskSumLen11 m.val).1 = (maskToFinset m.val).sum id ∧
       (maskSumLen11 m.val).2 = (maskToFinset m.val).card := by
-  decide +kernel
+  intro ⟨m, _⟩
+  unfold maskSumLen11 maskToFinset
+  rw [maskSumLen11Aux_eq m S11List 0 0 0]
+  have hlen : S11List.length = 11 := rfl
+  rw [hlen, Finset.sum_image (fun a _ b _ h => S11List_getD_inj a b h),
+      Finset.card_image_of_injective _ (fun a b h => S11List_getD_inj a b h)]
+  have hsum : ∑ j ∈ (Finset.range 11).filter (fun j => (m &&& (1 <<< (0 + j))) != 0), S11List.getD j 0 =
+      ∑ i ∈ (Finset.univ : Finset (Fin 11)).filter (fun i => (m &&& (1 <<< i.val)) != 0),
+        id (S11List.getD i.val 0) := by
+    symm
+    refine Finset.sum_bij (fun i _ => i.val) ?_ ?_ ?_ ?_
+    · intro i hi
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_range, Nat.zero_add] at hi ⊢
+      exact ⟨i.isLt, hi⟩
+    · intro a _ b _ h; exact Fin.ext h
+    · intro j hj
+      simp only [Finset.mem_filter, Finset.mem_range, Nat.zero_add] at hj
+      exact ⟨⟨j, hj.1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj.2⟩, rfl⟩
+    · intro i _; rfl
+  have hcard : ((Finset.range 11).filter (fun j => (m &&& (1 <<< (0 + j))) != 0)).card =
+      ((Finset.univ : Finset (Fin 11)).filter (fun i => (m &&& (1 <<< i.val)) != 0)).card := by
+    symm
+    refine Finset.card_bij (fun i _ => i.val) ?_ ?_ ?_
+    · intro i hi
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_range, Nat.zero_add] at hi ⊢
+      exact ⟨i.isLt, hi⟩
+    · intro a _ b _ h; exact Fin.ext h
+    · intro j hj
+      simp only [Finset.mem_filter, Finset.mem_range, Nat.zero_add] at hj
+      exact ⟨⟨j, hj.1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj.2⟩, rfl⟩
+  dsimp only
+  rw [Nat.zero_add, Nat.zero_add, hsum, hcard]
+  exact ⟨rfl, rfl⟩
 
 private lemma finsetToMask_lt (B : Finset ℕ) : finsetToMask B < 2048 := by
   unfold finsetToMask
@@ -728,10 +810,90 @@ private lemma finsetToMask_lt (B : Finset ℕ) : finsetToMask B < 2048 := by
   have htot : ∑ i : Fin 11, (1 <<< i.val) = 2047 := by decide +kernel
   omega
 
+private lemma sum_filter_bit_eq_mod (m : ℕ) : ∀ k,
+    ∑ i ∈ (Finset.range k).filter (fun i => (m &&& (1 <<< i)) != 0), (1 <<< i) = m % 2 ^ k := by
+  intro k
+  induction k with
+  | zero => simp [Nat.mod_one]
+  | succ k ih =>
+    rw [Finset.range_add_one, Finset.filter_insert]
+    have hnot : k ∉ (Finset.range k).filter (fun i => (m &&& (1 <<< i)) != 0) := by simp
+    have h1sh : 1 <<< k = 2 ^ k := by rw [Nat.shiftLeft_eq, one_mul]
+    have hand_eq : m &&& (2 ^ k) = if m.testBit k then 2 ^ k else 0 := by
+      apply Nat.eq_of_testBit_eq
+      intro j
+      rw [Nat.testBit_and, Nat.testBit_two_pow]
+      by_cases hkj : k = j
+      · subst hkj
+        cases hm : m.testBit k
+        · simp
+        · simp [Nat.testBit_two_pow]
+      · cases hm : m.testBit k
+        · simp [Nat.testBit_two_pow, hkj]
+        · simp [Nat.testBit_two_pow, hkj]
+    have hbit_iff : ((m &&& (1 <<< k)) != 0) = true ↔ (m / 2 ^ k) % 2 = 1 := by
+      rw [h1sh, hand_eq, bne_iff_ne, ne_eq]
+      have hpos : 2 ^ k ≠ 0 := Nat.ne_of_gt (Nat.two_pow_pos k)
+      rw [Nat.testBit_eq_decide_div_mod_eq]
+      by_cases h1 : (m / 2 ^ k) % 2 = 1
+      · simp [h1, hpos]
+      · simp [h1]
+    have hmod_split : m % 2 ^ (k + 1) = m % 2 ^ k + 2 ^ k * ((m / 2 ^ k) % 2) := by
+      have h1 : 2 ^ k * (m / 2 ^ k) + m % 2 ^ k = m := Nat.div_add_mod m (2 ^ k)
+      have h2 : 2 * ((m / 2 ^ k) / 2) + (m / 2 ^ k) % 2 = m / 2 ^ k := Nat.div_add_mod (m / 2 ^ k) 2
+      have h3 : m = 2 ^ (k + 1) * ((m / 2 ^ k) / 2) + (m % 2 ^ k + 2 ^ k * ((m / 2 ^ k) % 2)) := by
+        calc m = 2 ^ k * (m / 2 ^ k) + m % 2 ^ k := h1.symm
+          _ = 2 ^ k * (2 * ((m / 2 ^ k) / 2) + (m / 2 ^ k) % 2) + m % 2 ^ k := by rw [h2]
+          _ = 2 ^ (k + 1) * ((m / 2 ^ k) / 2) + (m % 2 ^ k + 2 ^ k * ((m / 2 ^ k) % 2)) := by
+                rw [pow_succ]; ring
+      have hlt : m % 2 ^ k + 2 ^ k * ((m / 2 ^ k) % 2) < 2 ^ (k + 1) := by
+        have ha : m % 2 ^ k < 2 ^ k := Nat.mod_lt m (Nat.two_pow_pos k)
+        have hb : (m / 2 ^ k) % 2 ≤ 1 := Nat.le_of_lt_succ (Nat.mod_lt (m / 2 ^ k) (by omega : 0 < 2))
+        have hmul : 2 ^ k * ((m / 2 ^ k) % 2) ≤ 2 ^ k := by
+          calc 2 ^ k * ((m / 2 ^ k) % 2) ≤ 2 ^ k * 1 := Nat.mul_le_mul_left _ hb
+            _ = 2 ^ k := mul_one _
+        rw [pow_succ]; omega
+      conv_lhs => rw [h3]
+      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hlt]
+    by_cases hbit : ((m &&& (1 <<< k)) != 0) = true
+    · simp only [hbit, ↓reduceIte]
+      rw [Finset.sum_insert hnot, ih, h1sh, hmod_split, hbit_iff.mp hbit, mul_one]
+      omega
+    · have h0 : (m / 2 ^ k) % 2 = 0 := by
+        have hlt : (m / 2 ^ k) % 2 < 2 := Nat.mod_lt _ (by omega)
+        have hne1 : (m / 2 ^ k) % 2 ≠ 1 := fun h1 => hbit (hbit_iff.mpr h1)
+        omega
+      rw [if_neg hbit, ih, hmod_split, h0, mul_zero, add_zero]
+
 private lemma finsetToMask_maskToFinset {m : ℕ} (hm : m < 2048) :
     finsetToMask (maskToFinset m) = m := by
-  have hall : ∀ m : Fin 2048, finsetToMask (maskToFinset m.val) = m.val := by decide +kernel
-  exact hall ⟨m, hm⟩
+  unfold finsetToMask maskToFinset
+  have hfilt : (Finset.univ : Finset (Fin 11)).filter
+      (fun i => S11List.getD i.val 0 ∈
+        ((Finset.univ : Finset (Fin 11)).filter (fun j => (m &&& (1 <<< j.val)) != 0)).image
+          (fun j => S11List.getD j.val 0)) =
+      (Finset.univ : Finset (Fin 11)).filter (fun i => (m &&& (1 <<< i.val)) != 0) := by
+    ext i
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
+    constructor
+    · rintro ⟨j, hj, heq⟩
+      have := S11List_getD_inj j i heq
+      subst this; exact hj
+    · intro hi; exact ⟨i, hi, rfl⟩
+  rw [hfilt]
+  have hsum : ∑ i ∈ (Finset.univ : Finset (Fin 11)).filter (fun i => (m &&& (1 <<< i.val)) != 0),
+      (1 <<< i.val) =
+      ∑ i ∈ (Finset.range 11).filter (fun i => (m &&& (1 <<< i)) != 0), (1 <<< i) := by
+    refine Finset.sum_bij (fun i _ => i.val) ?_ ?_ ?_ ?_
+    · intro i hi
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_range] at hi ⊢
+      exact ⟨i.isLt, hi⟩
+    · intro a _ b _ h; exact Fin.ext h
+    · intro j hj
+      simp only [Finset.mem_filter, Finset.mem_range] at hj
+      exact ⟨⟨j, hj.1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj.2⟩, rfl⟩
+    · intro i _; rfl
+  rw [hsum, sum_filter_bit_eq_mod m 11, Nat.mod_eq_of_lt (show m < 2 ^ 11 by omega)]
 
 private lemma maskToFinset_finsetToMask {B : Finset ℕ} (hB : B ⊆ S11Finset) :
     maskToFinset (finsetToMask B) = B := by
@@ -745,7 +907,10 @@ private lemma maskToFinset_finsetToMask {B : Finset ℕ} (hB : B ⊆ S11Finset) 
       have := congrArg finsetToMask hab
       rwa [finsetToMask_maskToFinset a.isLt, finsetToMask_maskToFinset b.isLt] at this))]
     simp
-  have hcard_pow : S11Finset.powerset.card = 2048 := by decide +kernel
+  have hcard_pow : S11Finset.powerset.card = 2048 := by
+    rw [Finset.card_powerset]
+    have h11 : S11Finset.card = 11 := by decide +kernel
+    rw [h11]; norm_num
   have himg_eq : (Finset.univ : Finset (Fin 2048)).image (fun m => maskToFinset m.val) =
       S11Finset.powerset :=
     Finset.eq_of_subset_of_card_le himg_sub (by omega)
@@ -1877,25 +2042,28 @@ private lemma computeUBS11Fast_eq_encodePoly :
     rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun n _ => ?_
     dsimp only; rw [hP2_full n]; ring
-  have hb : (1 : ℕ) ≤ 2 ^ 26 := Nat.one_le_two_pow
-  have hD : ∀ n ≤ 79, D n < 2 ^ 26 := fun n hn => D_lt_pow_26 (by omega)
-  have h0 : (0 : ℕ) = encodePoly (2 ^ 26) 79 (fun _ => 0) := by unfold encodePoly; simp
-  have hgo := goMaskUBS11_eq_encodePoly hb hD 2048 le_rfl (fun _ => 0) (fun _ => 0)
-    (fun n hn => by rw [zero_add]; exact lt_of_le_of_lt (S11T10GoodLt_le_D hn) (hD n hn))
-    (fun n hn => by rw [zero_add]; exact lt_of_le_of_lt (P2SetLt_le_D hn) (hD n hn))
-  rw [← h0] at hgo
-  have hgB := hgBase_gen (2 ^ 26) hb hD
-  set gBVal := encodePoly (2 ^ 26) 79 (subsetCount baseAvailFinset)
-  set sPVal := encodePoly (2 ^ 26) 79 (fun n => 0 + (S11T10GoodLt 2048 n).card)
-  set sEVal := encodePoly (2 ^ 26) 79 (fun n => 0 + (P2SetLt 2048 n).card)
-  have hgo' : goMaskUBS11 (2 ^ 26) ((2 ^ 26) ^ 80) 2048 0 0 = (sPVal, sEVal) := hgo
-  have hgB' : baseAvailList.foldl (fun acc x => (acc + acc * (2 ^ 26) ^ x) % (2 ^ 26) ^ 80) 1 = gBVal := hgB
-  rw [computeUBS11Fast.eq_def]
-  dsimp only
-  have hba : ((List.range 79).filterMap fun i =>
-      if !inS11orT10 (i + 1) then some (i + 1) else none) = baseAvailList := rfl
-  rw [hba, hgB', hgo']
-  exact hcombine (2 ^ 26) hb hD
+  have hgen : ∀ (base : ℕ), 1 ≤ base → (∀ n ≤ 79, D n < base) →
+      computeUBS11FastGen base =
+        encodePoly base 79 (fun n => (P3Set n).card + (P2Set n).card + (P1Set n).card) := by
+    intro base hb hD
+    have h0 : (0 : ℕ) = encodePoly base 79 (fun _ => 0) := by unfold encodePoly; simp
+    have hgo := goMaskUBS11_eq_encodePoly hb hD 2048 le_rfl (fun _ => 0) (fun _ => 0)
+      (fun n hn => by rw [zero_add]; exact lt_of_le_of_lt (S11T10GoodLt_le_D hn) (hD n hn))
+      (fun n hn => by rw [zero_add]; exact lt_of_le_of_lt (P2SetLt_le_D hn) (hD n hn))
+    rw [← h0] at hgo
+    have hgB := hgBase_gen base hb hD
+    set gBVal := encodePoly base 79 (subsetCount baseAvailFinset)
+    set sPVal := encodePoly base 79 (fun n => 0 + (S11T10GoodLt 2048 n).card)
+    set sEVal := encodePoly base 79 (fun n => 0 + (P2SetLt 2048 n).card)
+    have hgo' : goMaskUBS11 base (base ^ 80) 2048 0 0 = (sPVal, sEVal) := hgo
+    have hgB' : baseAvailList.foldl (fun acc x => (acc + acc * base ^ x) % base ^ 80) 1 = gBVal := hgB
+    rw [computeUBS11FastGen.eq_def]
+    dsimp only
+    have hba : ((List.range 79).filterMap fun i =>
+        if !inS11orT10 (i + 1) then some (i + 1) else none) = baseAvailList := rfl
+    rw [hba, hgB', hgo']
+    exact hcombine base hb hD
+  exact hgen (2 ^ 26) Nat.one_le_two_pow (fun n hn => D_lt_pow_26 (by omega))
 
 private lemma computeUBS11Fast_coeff {n : ℕ} (hn : n ≤ 79) :
     (computeUBS11Fast / (2 ^ 26) ^ n) % (2 ^ 26) =

@@ -661,155 +661,70 @@ lemma encodePoly_singleton {base N k : ℕ} (hk1 : 1 ≤ k) (hkN : k ≤ N) :
   simp_rw [h1, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_range]
   simp [show 0 < N + 1 by omega, show k < N + 1 by omega]
 
-/-! ### Part 4: Correctness of Kronecker Product Tree & Range Checker -/
+/-! ### Part 4: Correctness of Shift-and-Add Loop & Bitwise Arithmetic -/
 
-lemma prodTreeFast_eq_encodePoly {base N lo hi : ℕ} (hb : 1 ≤ base) (hlo1 : 1 ≤ lo)
-    (hlo_hi : lo ≤ hi) (hhiN : hi ≤ N)
-    (hbound : ∀ S ⊆ Finset.Icc 1 N, ∀ m ≤ N, subsetCount S m < base) :
-    prodTreeFast base (base ^ (N + 1)) N lo hi = encodePoly base N (subsetCount (Finset.Icc lo hi)) := by
-  -- Strong induction on `hi - lo`
-  induction hdiff : hi - lo using Nat.strong_induction_on generalizing lo hi with
-  | h d ih =>
-    rw [prodTreeFast]
-    by_cases hlt : lo < hi
-    · simp only [hlt, ↓reduceDIte]
-      set mid := (lo + hi) / 2
-      have hih1 := ih (mid - lo) (by omega) hlo1 (by omega : lo ≤ mid) (by omega : mid ≤ N) rfl
-      have hih2 := ih (hi - (mid + 1)) (by omega) (by omega : 1 ≤ mid + 1) (by omega : mid + 1 ≤ hi) hhiN rfl
-      rw [hih1, hih2]
-      have hunion : Finset.Icc lo hi = Finset.Icc lo mid ∪ Finset.Icc (mid + 1) hi := by
-        ext x; simp [Finset.mem_Icc]; omega
-      have hdisj : Disjoint (Finset.Icc lo mid) (Finset.Icc (mid + 1) hi) := by
-        rw [Finset.disjoint_left]; intro x h1 h2; simp [Finset.mem_Icc] at h1 h2; omega
-      have hconv_eq : ∀ m, (∑ i ∈ Finset.range (m + 1),
-            subsetCount (Finset.Icc lo mid) i * subsetCount (Finset.Icc (mid + 1) hi) (m - i)) =
-            subsetCount (Finset.Icc lo hi) m := by
-        intro m; rw [hunion, subsetCount_union hdisj]
-      have hsub : Finset.Icc lo hi ⊆ Finset.Icc 1 N := by
-        intro x hx; simp [Finset.mem_Icc] at hx ⊢; omega
-      have hconv_lt : ∀ m ≤ N, (∑ i ∈ Finset.range (m + 1),
-            subsetCount (Finset.Icc lo mid) i * subsetCount (Finset.Icc (mid + 1) hi) (m - i)) < base := by
-        intro m hm; rw [hconv_eq m]; exact hbound _ hsub m hm
-      have hmul_mod := encodePoly_mul_mod hb hconv_lt
-      simp_rw [hconv_eq] at hmul_mod
-      split_ifs with hdeg
-      · exact hmul_mod
-      · -- When `(lo + hi) * (hi - lo + 1) / 2 ≤ N`, the product is already `< base ^ (N + 1)`!
-        have hsum_Icc : (Finset.Icc lo hi).sum id = (lo + hi) * (hi - lo + 1) / 2 := by
-          have h1 : 2 * ∑ x ∈ Finset.Icc 1 hi, x = hi * (hi + 1) := two_mul_sum_Icc_one hi
-          have h2 : 2 * ∑ x ∈ Finset.Icc 1 (lo - 1), x = (lo - 1) * lo := by
-            have := two_mul_sum_Icc_one (lo - 1)
-            rwa [Nat.sub_add_cancel hlo1] at this
-          have hsd : Finset.Icc lo hi = Finset.Icc 1 hi \ Finset.Icc 1 (lo - 1) := by
-            ext x; simp [Finset.mem_sdiff, Finset.mem_Icc]; omega
-          have hsub' : Finset.Icc 1 (lo - 1) ⊆ Finset.Icc 1 hi := by
-            intro x hx; simp [Finset.mem_Icc] at hx ⊢; omega
-          have hadd := Finset.sum_sdiff (f := fun x : ℕ => x) hsub'
-          change ∑ x ∈ Finset.Icc lo hi, x = _
-          rw [hsd]
-          have h2eq : 2 * ∑ x ∈ Finset.Icc 1 hi \ Finset.Icc 1 (lo - 1), x = (lo + hi) * (hi - lo + 1) := by
-            have h1' : hi * (hi + 1) = (lo - 1) * lo + (lo + hi) * (hi - lo + 1) := by
-              zify [hlo1, hlo_hi]; ring
-            omega
-          omega
-        have hzero : ∀ S ⊆ Finset.Icc lo hi, ∀ m, S.sum id < m → subsetCount S m = 0 := by
-          intro S _ m hm
-          unfold subsetCount
-          rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-          intro A hA heq
-          have hle : A.sum id ≤ S.sum id := Finset.sum_le_sum_of_subset (Finset.mem_powerset.mp hA)
-          omega
-        have hS1_sum : (Finset.Icc lo mid).sum id + (Finset.Icc (mid + 1) hi).sum id ≤ N := by
-          rw [← Finset.sum_union hdisj, ← hunion, hsum_Icc]; omega
-        -- Therefore `encodePoly base N (subsetCount (Icc lo mid)) * encodePoly base N (subsetCount (Icc (mid+1) hi)) < base^(N+1)`!
-        have hprod_lt : encodePoly base N (subsetCount (Finset.Icc lo mid)) *
-            encodePoly base N (subsetCount (Finset.Icc (mid + 1) hi)) < base ^ (N + 1) := by
-          set d1 := (Finset.Icc lo mid).sum id
-          set d2 := (Finset.Icc (mid + 1) hi).sum id
-          have heq1 : encodePoly base N (subsetCount (Finset.Icc lo mid)) =
-              encodePoly base d1 (subsetCount (Finset.Icc lo mid)) := by
-            unfold encodePoly
-            have hsub1 : Finset.range (d1 + 1) ⊆ Finset.range (N + 1) := Finset.range_mono (by omega)
-            symm
-            refine Finset.sum_subset hsub1 fun m hm1 hm2 => ?_
-            rw [Finset.mem_range] at hm1 hm2
-            rw [hzero _ (by intro x hx; simp [Finset.mem_Icc] at hx ⊢; omega) m (by omega), zero_mul]
-          have heq2 : encodePoly base N (subsetCount (Finset.Icc (mid + 1) hi)) =
-              encodePoly base d2 (subsetCount (Finset.Icc (mid + 1) hi)) := by
-            unfold encodePoly
-            have hsub2 : Finset.range (d2 + 1) ⊆ Finset.range (N + 1) := Finset.range_mono (by omega)
-            symm
-            refine Finset.sum_subset hsub2 fun m hm1 hm2 => ?_
-            rw [Finset.mem_range] at hm1 hm2
-            rw [hzero _ (by intro x hx; simp [Finset.mem_Icc] at hx ⊢; omega) m (by omega), zero_mul]
-          -- Every pair `(i, j)` with nonzero term has `i ≤ d1` and `j ≤ d2`, so `i + j ≤ d1 + d2 ≤ N`!
-          have hno_high : ∀ p ∈ Finset.range (N + 1) ×ˢ Finset.range (N + 1), ¬ p.1 + p.2 ≤ N →
-              subsetCount (Finset.Icc lo mid) p.1 * base ^ p.1 *
-                (subsetCount (Finset.Icc (mid + 1) hi) p.2 * base ^ p.2) = 0 := by
-            intro p _ hgt
-            by_cases h1 : d1 < p.1
-            · rw [hzero _ (by intro x hx; simp [Finset.mem_Icc] at hx ⊢; omega) p.1 h1]; simp
-            · have h2 : d2 < p.2 := by omega
-              rw [hzero _ (by intro x hx; simp [Finset.mem_Icc] at hx ⊢; omega) p.2 h2]; simp
-          have hprod_eq : encodePoly base N (subsetCount (Finset.Icc lo mid)) *
-              encodePoly base N (subsetCount (Finset.Icc (mid + 1) hi)) =
-              encodePoly base N (subsetCount (Finset.Icc lo hi)) := by
-            have h1 := hmul_mod
-            -- Show the high part of the product is 0, so `p = p % modMask`
-            have hsum_high : ∑ p ∈ (Finset.range (N + 1) ×ˢ Finset.range (N + 1)).filter (fun p => ¬ p.1 + p.2 ≤ N),
-                subsetCount (Finset.Icc lo mid) p.1 * base ^ p.1 *
-                  (subsetCount (Finset.Icc (mid + 1) hi) p.2 * base ^ p.2) = 0 :=
-              Finset.sum_eq_zero fun p hp => hno_high p (Finset.mem_filter.mp hp).1 (Finset.mem_filter.mp hp).2
-            -- Compare `prod` directly with `encodePoly base N (subsetCount (Icc lo hi))`
-            unfold encodePoly at h1 ⊢
-            rw [Finset.sum_mul_sum]
-            rw [← Finset.sum_product' (Finset.range (N + 1)) (Finset.range (N + 1))
-                (fun i j => subsetCount (Finset.Icc lo mid) i * base ^ i *
-                  (subsetCount (Finset.Icc (mid + 1) hi) j * base ^ j))]
-            rw [← Finset.sum_filter_add_sum_filter_not (Finset.range (N + 1) ×ˢ Finset.range (N + 1))
-                (fun p => p.1 + p.2 ≤ N), hsum_high, add_zero]
-            have hlt_mod : (∑ p ∈ (Finset.range (N + 1) ×ˢ Finset.range (N + 1)).filter (fun p => p.1 + p.2 ≤ N),
-                subsetCount (Finset.Icc lo mid) p.1 * base ^ p.1 *
-                  (subsetCount (Finset.Icc (mid + 1) hi) p.2 * base ^ p.2)) =
-                ∑ m ∈ Finset.range (N + 1), subsetCount (Finset.Icc lo hi) m * base ^ m := by
-              -- Use `encodePoly_lt` via biUnion!
-              have hbij : (Finset.range (N + 1) ×ˢ Finset.range (N + 1)).filter (fun p => p.1 + p.2 ≤ N) =
-                  (Finset.range (N + 1)).biUnion (fun m => (Finset.range (m + 1)).image (fun i => (i, m - i))) := by
-                ext ⟨i, j⟩
-                simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range, Finset.mem_biUnion,
-                  Finset.mem_image]
-                constructor
-                · intro ⟨⟨_, _⟩, hle⟩; exact ⟨i + j, by omega, i, by omega, by ext <;> dsimp <;> omega⟩
-                · rintro ⟨m, hm, i', hi', heq⟩; rcases Prod.mk.inj heq with ⟨rfl, rfl⟩; omega
-              rw [hbij, Finset.sum_biUnion]
-              · refine Finset.sum_congr rfl fun m _ => ?_
-                rw [Finset.sum_image (fun a _ b _ h => (Prod.mk.inj h).1), ← hconv_eq m, Finset.sum_mul]
-                refine Finset.sum_congr rfl fun i hi_mem => ?_
-                have hle : i ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi_mem)
-                have hpow : base ^ i * base ^ (m - i) = base ^ m := by rw [← pow_add, Nat.add_sub_of_le hle]
-                calc subsetCount (Finset.Icc lo mid) i * base ^ i *
-                      (subsetCount (Finset.Icc (mid + 1) hi) (m - i) * base ^ (m - i))
-                    = subsetCount (Finset.Icc lo mid) i * subsetCount (Finset.Icc (mid + 1) hi) (m - i) *
-                        (base ^ i * base ^ (m - i)) := by ring
-                  _ = subsetCount (Finset.Icc lo mid) i * subsetCount (Finset.Icc (mid + 1) hi) (m - i) *
-                        base ^ m := by rw [hpow]
-              · intro m1 _ m2 _ hne
-                exact Finset.disjoint_left.mpr fun p hp1 hp2 => by
-                  rcases Finset.mem_image.mp hp1 with ⟨i1, hi1, rfl⟩
-                  rcases Finset.mem_image.mp hp2 with ⟨i2, hi2, heq⟩
-                  have h1 : i1 ≤ m1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi1)
-                  have h2 : i2 ≤ m2 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi2)
-                  rcases Prod.mk.inj heq with ⟨rfl, hsub⟩
-                  exact hne (by omega)
-            exact hlt_mod
-          rw [hprod_eq]
-          exact encodePoly_lt hb (fun m hm => hbound _ hsub m hm)
-        rw [← Nat.mod_eq_of_lt hprod_lt]
-        exact hmul_mod
-    · simp only [hlt, ↓reduceDIte]
-      have hlo_eq : lo = hi := by omega
-      subst hlo_eq
-      rw [Finset.Icc_self, encodePoly_singleton hlo1 hhiN]
+private lemma one_shiftLeft_eq (k : ℕ) : 1 <<< k = 2 ^ k := by
+  rw [Nat.shiftLeft_eq, one_mul]
+
+private lemma and_maskLo_eq_mod (a b N : ℕ) :
+    a &&& ((1 <<< (b * (N + 1))) - 1) = a % (2 ^ b) ^ (N + 1) := by
+  rw [one_shiftLeft_eq, Nat.and_two_pow_sub_one_eq_mod, pow_mul]
+
+private lemma shiftAdd_eq_mul_one_add (a k b : ℕ) :
+    a + (a <<< (k * b)) = a * (1 + (2 ^ b) ^ k) := by
+  rw [Nat.shiftLeft_eq, mul_comm k b, pow_mul]; ring
+
+lemma shiftLoop_eq_encodePoly {b N : ℕ} (_hb : 1 ≤ b)
+    (hbound : ∀ S ⊆ Finset.Icc 1 N, ∀ m ≤ N, subsetCount S m < 2 ^ b) :
+    ∀ (n k : ℕ) (S : Finset ℕ), 1 ≤ k → k + n ≤ N + 1 → S ⊆ Finset.Icc 1 N →
+    Disjoint S (Finset.Icc k (k + n - 1)) →
+    shiftLoop b ((1 <<< (b * (N + 1))) - 1) n k (encodePoly (2 ^ b) N (subsetCount S)) =
+      encodePoly (2 ^ b) N (subsetCount (S ∪ Finset.Icc k (k + n - 1))) := by
+  intro n
+  have hb1 : 1 ≤ 2 ^ b := Nat.one_le_two_pow
+  induction n with
+  | zero =>
+    intro k S _ _ _ _
+    rw [shiftLoop]
+    have hempty : Finset.Icc k (k + 0 - 1) = ∅ := Finset.Icc_eq_empty (by omega)
+    rw [hempty, Finset.union_empty]
+  | succ n ih =>
+    intro k S hk hkn hS hdisj
+    rw [shiftLoop, shiftAdd_eq_mul_one_add, and_maskLo_eq_mod]
+    have hkN : k ≤ N := by omega
+    have hk_not : k ∉ S := fun h =>
+      Finset.disjoint_left.mp hdisj h (Finset.mem_Icc.mpr ⟨le_rfl, by omega⟩)
+    rw [← encodePoly_singleton (base := 2 ^ b) (N := N) hk hkN]
+    have hconv_eq : ∀ m, (∑ i ∈ Finset.range (m + 1),
+          subsetCount S i * subsetCount {k} (m - i)) = subsetCount (insert k S) m := by
+      intro m
+      have hd : Disjoint S {k} := Finset.disjoint_singleton_right.mpr hk_not
+      have h := subsetCount_union hd m
+      rw [Finset.union_singleton] at h; exact h.symm
+    have hsub' : insert k S ⊆ Finset.Icc 1 N :=
+      Finset.insert_subset (Finset.mem_Icc.mpr ⟨hk, hkN⟩) hS
+    have hmul := encodePoly_mul_mod (base := 2 ^ b) (N := N) hb1 (fun m hm => by
+      rw [hconv_eq m]; exact hbound _ hsub' m hm)
+    simp_rw [hconv_eq] at hmul
+    rw [hmul]
+    have hdisj' : Disjoint (insert k S) (Finset.Icc (k + 1) (k + 1 + n - 1)) := by
+      rw [Finset.disjoint_insert_left]
+      refine ⟨by simp [Finset.mem_Icc], Finset.disjoint_left.mpr fun x hxS hxI => ?_⟩
+      have hxI' := Finset.mem_Icc.mp hxI
+      exact Finset.disjoint_left.mp hdisj hxS (Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
+    rw [ih (k + 1) (insert k S) (by omega) (by omega) hsub' hdisj']
+    congr 2; ext x
+    simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_Icc]
+    constructor
+    · rintro ((rfl | hxS) | ⟨h1, h2⟩)
+      · exact Or.inr ⟨le_rfl, by omega⟩
+      · exact Or.inl hxS
+      · exact Or.inr ⟨by omega, by omega⟩
+    · rintro (hxS | ⟨h1, h2⟩)
+      · exact Or.inl (Or.inr hxS)
+      · by_cases hxk : x = k
+        · exact Or.inl (Or.inl hxk)
+        · exact Or.inr ⟨by omega, by omega⟩
 
 lemma pHigh_eq_encodePoly {base N : ℕ} (hb : 2 ≤ base) (hN : 2 ≤ N) :
     1 + (base ^ (N + 1) - base ^ (N / 2 + 1)) / (base - 1) =
@@ -925,10 +840,12 @@ private lemma foldr_horner_eq (l : List ℕ) (base : ℕ) :
     refine Finset.sum_congr rfl fun d _ => ?_
     rw [pow_succ]; ring
 
-lemma polyGoodS10_eq_encodePoly {base N : ℕ} (hN : 60 ≤ N) :
-    polyGoodS10 base = encodePoly base N s10GoodCnt := by
+lemma polyGoodS10_eq_encodePoly {b N : ℕ} (hN : 60 ≤ N) :
+    polyGoodS10 b = encodePoly (2 ^ b) N s10GoodCnt := by
   unfold polyGoodS10 encodePoly
-  rw [foldr_horner_eq]
+  have hshift : (fun c acc => c + (acc <<< b)) = (fun c acc => c + acc * 2 ^ b) := by
+    funext c acc; rw [Nat.shiftLeft_eq]
+  rw [hshift, foldr_horner_eq]
   have hlen : goodS10Table.length = 49 := by decide
   rw [hlen]
   have hsub : Finset.range 49 ⊆ Finset.range (N + 1) := Finset.range_mono (by omega)
@@ -983,8 +900,10 @@ private lemma geom_sum_Icc_mul_sub_one (B lo hi : ℕ) (hB : 1 ≤ B) (hle : lo 
     have h2 : B ^ (lo' + 1) ≤ B ^ (hi + 1) := Nat.pow_le_pow_right hB (by omega)
     omega
 
-private lemma polyQuadClosed_eq_encodePoly {base N : ℕ} (hb : 2 ≤ base) :
-    polyQuadClosed base N = encodePoly base N (fun n => n * n + 12 * n) := by
+private lemma polyQuadClosed_eq_encodePoly {b N : ℕ} (hb : 1 ≤ b) :
+    polyQuadClosed b N = encodePoly (2 ^ b) N (fun n => n * n + 12 * n) := by
+  set base := 2 ^ b
+  have hbase2 : 2 ≤ base := le_trans (by omega : 2 ≤ 2 ^ 1) (Nat.pow_le_pow_right (by omega) hb)
   have hb1 : 1 ≤ base := by omega
   have hbm1 : 0 < base - 1 := by omega
   let S0 := encodePoly base N (fun _ => 1)
@@ -1041,6 +960,11 @@ private lemma polyQuadClosed_eq_encodePoly {base N : ℕ} (hb : 2 ≤ base) :
     have hsub : N * N * base ^ (N + 1) + S0 - 1 - 2 * S1 = S2 * (base - 1) := by omega
     rw [hsub, Nat.mul_div_cancel _ hbm1]
   unfold polyQuadClosed
+  dsimp only
+  rw [one_shiftLeft_eq, one_shiftLeft_eq, pow_mul]
+  change ((base ^ (N + 1) - 1) / (base - 1) |> fun s0 =>
+    (N * base ^ (N + 1) + 1 - s0) / (base - 1) |> fun s1 =>
+    (N * N * base ^ (N + 1) + s0 - 1 - 2 * s1) / (base - 1) + 12 * s1) = _
   dsimp only
   rw [hS0_eq, hS1_eq, hS2_eq]
   unfold S2 S1 encodePoly
@@ -1135,15 +1059,25 @@ private def subsetCardCount (S : Finset ℕ) (k m : ℕ) : ℕ :=
 private def powerSumCount (S : Finset ℕ) (j m : ℕ) : ℕ :=
   (S.filter fun x => j * x = m).card
 
-private lemma geomSum_pow_mod_eq_encodePoly {base N j lo hi : ℕ}
-    (hb : 2 ≤ base) (hj : 1 ≤ j) (_hlo : 1 ≤ lo) (hle : lo ≤ hi) :
-    geomSum (base ^ j) lo hi % base ^ (N + 1) =
-      encodePoly base N (powerSumCount (Finset.Icc lo hi) j) := by
-  have hbj : 2 ≤ base ^ j := le_trans hb (Nat.le_self_pow (by omega) base)
+private lemma geomSumPow2_mod_eq_encodePoly {b N j lo hi : ℕ}
+    (hb : 1 ≤ b) (hj : 1 ≤ j) (_hlo : 1 ≤ lo) (hle : lo ≤ hi) :
+    geomSumPow2 (j * b) lo hi &&& ((1 <<< (b * (N + 1))) - 1) =
+      encodePoly (2 ^ b) N (powerSumCount (Finset.Icc lo hi) j) := by
+  set base := 2 ^ b
+  have hbase2 : 2 ≤ base := le_trans (by omega : 2 ≤ 2 ^ 1) (Nat.pow_le_pow_right (by omega) hb)
+  have hbj : 2 ≤ base ^ j := le_trans hbase2 (Nat.le_self_pow (by omega) base)
   have hbj1 : 1 ≤ base ^ j := by omega
-  have hgeom : geomSum (base ^ j) lo hi = ∑ x ∈ Finset.Icc lo hi, base ^ (j * x) := by
-    unfold geomSum
-    rw [← geom_sum_Icc_mul_sub_one (base ^ j) lo hi hbj1 hle, Nat.mul_div_cancel _ (by omega)]
+  rw [and_maskLo_eq_mod]
+  have hgeom : geomSumPow2 (j * b) lo hi = ∑ x ∈ Finset.Icc lo hi, base ^ (j * x) := by
+    unfold geomSumPow2
+    simp only [one_shiftLeft_eq]
+    have hp1 : 2 ^ ((hi + 1) * (j * b)) = (base ^ j) ^ (hi + 1) := by
+      dsimp only [base]; rw [← pow_mul, ← pow_mul]; congr 1; ring
+    have hp2 : 2 ^ (lo * (j * b)) = (base ^ j) ^ lo := by
+      dsimp only [base]; rw [← pow_mul, ← pow_mul]; congr 1; ring
+    have hp3 : 2 ^ (j * b) = base ^ j := by dsimp only [base]; rw [← pow_mul, mul_comm]
+    rw [hp1, hp2, hp3, ← geom_sum_Icc_mul_sub_one (base ^ j) lo hi hbj1 hle,
+        Nat.mul_div_cancel _ (by omega)]
     refine Finset.sum_congr rfl fun x _ => (pow_mul base j x).symm
   rw [hgeom]
   have hsplit := (Finset.sum_filter_add_sum_filter_not (Finset.Icc lo hi)
@@ -1382,14 +1316,16 @@ private lemma newton_subsetCardCount (S : Finset ℕ) {k : ℕ} (hk : 1 ≤ k) (
   rw [hLead_card, ← hInv_card]
 
 /-- Soundness of `prodRangeNewton` on `Icc lo hi` when `N < (maxK + 1) * lo`. -/
-private lemma prodRangeNewton_eq_encodePoly {base N lo hi maxK : ℕ}
-    (hb : 2 ≤ base) (hlo : 1 ≤ lo) (hle : lo ≤ hi) (hhi : hi ≤ N)
+private lemma prodRangeNewton_eq_encodePoly {b N lo hi maxK : ℕ}
+    (hb : 1 ≤ b) (hlo : 1 ≤ lo) (hle : lo ≤ hi) (hhi : hi ≤ N)
     (_hmaxK : 1 ≤ maxK) (hcut : N < (maxK + 1) * lo)
-    (hbound : ∀ m ≤ N, (maxK + 1) * (N + 1) * D m < base) :
-    prodRangeNewton base (base ^ (N + 1)) lo hi maxK =
-      encodePoly base N (subsetCount (Finset.Icc lo hi)) := by
+    (hbound : ∀ m ≤ N, (maxK + 1) * (N + 1) * D m < 2 ^ b) :
+    prodRangeNewton b ((1 <<< (b * (N + 1))) - 1) lo hi maxK =
+      encodePoly (2 ^ b) N (subsetCount (Finset.Icc lo hi)) := by
+  set base := 2 ^ b
   set S := Finset.Icc lo hi
-  set modMask := base ^ (N + 1)
+  set maskLo := (1 <<< (b * (N + 1))) - 1
+  have hbase2 : 2 ≤ base := le_trans (by omega : 2 ≤ 2 ^ 1) (Nat.pow_le_pow_right (by omega) hb)
   have hb1 : 1 ≤ base := by omega
   have hS_sub : S ⊆ Finset.Icc 1 N := fun x hx => by
     simp only [S, Finset.mem_Icc] at hx ⊢; omega
@@ -1405,7 +1341,7 @@ private lemma prodRangeNewton_eq_encodePoly {base N lo hi maxK : ℕ}
         ((Finset.mem_filter.mp ha).2.trans (Finset.mem_filter.mp hb).2.symm)
   -- 1. Characterize `powerSumsAux`
   have hps_aux : ∀ (r j0 : ℕ), 1 ≤ j0 →
-      powerSumsAux base modMask lo hi r (base ^ j0) =
+      powerSumsAux b maskLo lo hi r (j0 * b) =
         (List.range r).map fun t => encodePoly base N (powerSumCount S (j0 + t)) := by
     intro r
     induction r with
@@ -1414,14 +1350,14 @@ private lemma prodRangeNewton_eq_encodePoly {base N lo hi maxK : ℕ}
       intro j0 hj0
       rw [powerSumsAux, List.range_succ_eq_map, List.map_cons, List.map_map]
       congr 1
-      · simpa only [Nat.add_zero] using geomSum_pow_mod_eq_encodePoly (N := N) hb hj0 hlo hle
-      · rw [← pow_succ, ih (j0 + 1) (by omega)]
+      · simpa only [Nat.add_zero] using geomSumPow2_mod_eq_encodePoly (N := N) hb hj0 hlo hle
+      · rw [show j0 * b + b = (j0 + 1) * b by ring, ih (j0 + 1) (by omega)]
         refine List.map_congr_left fun t _ => ?_
         congr 2; omega
-  have hps_eq : powerSumsAux base modMask lo hi maxK base =
+  have hps_eq : powerSumsAux b maskLo lo hi maxK b =
       (List.range maxK).map fun t => encodePoly base N (powerSumCount S (t + 1)) := by
     have h := hps_aux maxK 1 le_rfl
-    rw [pow_one] at h
+    rw [one_mul] at h
     rw [h]
     refine List.map_congr_left fun t _ => by congr 2; omega
   -- 2. Convolution bound for a single `e_a * P_b`
@@ -1444,7 +1380,7 @@ private lemma prodRangeNewton_eq_encodePoly {base N lo hi maxK : ℕ}
         (fOdd fEven : ℕ → ℕ),
         (∀ m ≤ N, fOdd m + ∑ j ∈ (Finset.Icc j0 k).filter Odd, conv (k - j) j m < base) →
         (∀ m ≤ N, fEven m + ∑ j ∈ (Finset.Icc j0 k).filter Even, conv (k - j) j m < base) →
-        newtonSums modMask isOdd
+        newtonSums maskLo isOdd
           ((List.range len).map fun t => encodePoly base N (subsetCardCount S (k - (j0 + t))))
           ((List.range (maxK + 1 - j0)).map fun t => encodePoly base N (powerSumCount S (j0 + t)))
           (encodePoly base N fOdd) (encodePoly base N fEven) =
@@ -1463,9 +1399,10 @@ private lemma prodRangeNewton_eq_encodePoly {base N lo hi maxK : ℕ}
       rw [hrem_pos, List.range_succ_eq_map, List.range_succ_eq_map, List.map_cons, List.map_cons,
           List.map_map, List.map_map, newtonSums]
       have hterm : (encodePoly base N (subsetCardCount S (k - (j0 + 0))) *
-          encodePoly base N (powerSumCount S (j0 + 0))) % modMask =
+          encodePoly base N (powerSumCount S (j0 + 0))) &&& maskLo =
           encodePoly base N (conv (k - j0) j0) := by
         simp only [Nat.add_zero]
+        rw [and_maskLo_eq_mod]
         exact encodePoly_mul_mod hb1 fun m hm => by
           have h1 := hconv_le (k - j0) j0 m hj0 hm
           have h2 := hbound m hm
@@ -1548,7 +1485,7 @@ private lemma prodRangeNewton_eq_encodePoly {base N lo hi maxK : ℕ}
   -- 4. Induction on `newtonLoop`
   let ps := (List.range maxK).map fun t => encodePoly base N (powerSumCount S (t + 1))
   have hloop : ∀ (rem k : ℕ), 1 ≤ k → k + rem = maxK + 1 →
-      newtonLoop modMask ps rem k
+      newtonLoop maskLo ps rem k
         ((List.range k).map fun t => encodePoly base N (subsetCardCount S (k - 1 - t)))
         (encodePoly base N (fun m => ∑ r ∈ Finset.range k, subsetCardCount S r m)) =
       encodePoly base N (fun m => ∑ r ∈ Finset.range (maxK + 1), subsetCardCount S r m) := by
@@ -1558,7 +1495,7 @@ private lemma prodRangeNewton_eq_encodePoly {base N lo hi maxK : ℕ}
       intro k hk1 hsum
       have hk_eq : k = maxK + 1 := by omega
       subst hk_eq
-      rw [newtonLoop]
+      rw [newtonLoop, and_maskLo_eq_mod]
       refine Nat.mod_eq_of_lt (encodePoly_lt hb1 fun m hm => ?_)
       have hle : (∑ r ∈ Finset.range (maxK + 1), subsetCardCount S r m) ≤ (maxK + 1) * D m := by
         calc ∑ r ∈ Finset.range (maxK + 1), subsetCardCount S r m
@@ -1663,7 +1600,7 @@ private lemma prodRangeNewton_eq_encodePoly {base N lo hi maxK : ℕ}
     simpa [Finset.sum_range_one] using h1_eq
   have hlist1 : ([1] : List ℕ) = ((List.range 1).map fun t => encodePoly base N (subsetCardCount S (1 - 1 - t))) := by
     simp only [List.range_one, List.map_singleton, Nat.sub_self, ← h1_eq]
-  change newtonLoop modMask ps maxK 1 [1] 1 = _
+  change newtonLoop maskLo ps maxK 1 [1] 1 = _
   have hinit_loop := hloop maxK 1 le_rfl (by omega)
   rw [← hlist1, ← h1_sum] at hinit_loop
   rw [hinit_loop]
@@ -1695,12 +1632,14 @@ private lemma prodRangeNewton_eq_encodePoly {base N lo hi maxK : ℕ}
       omega
 
 /-- Soundness of `prodNewtonBands` over the `R` disjoint bands `(N/(R+1), N]`. -/
-private lemma prodNewtonBands_eq_encodePoly {base N : ℕ} (hb : 2 ≤ base)
-    (R : ℕ) (hbound : ∀ m ≤ N, (R + 1) * (N + 1) * D m < base) :
-    ∀ (r : ℕ) (hr : r ≤ R) (S : Finset ℕ),
+private lemma prodNewtonBands_eq_encodePoly {b N : ℕ} (hb : 1 ≤ b)
+    (R : ℕ) (hbound : ∀ m ≤ N, (R + 1) * (N + 1) * D m < 2 ^ b) :
+    ∀ (r : ℕ) (_hr : r ≤ R) (S : Finset ℕ),
       S ⊆ Finset.Icc 1 (N / (r + 1)) →
-      prodNewtonBands base (base ^ (N + 1)) N r (encodePoly base N (subsetCount S)) =
-        encodePoly base N (subsetCount (S ∪ Finset.Icc (N / (r + 1) + 1) N)) := by
+      prodNewtonBands b ((1 <<< (b * (N + 1))) - 1) N r (encodePoly (2 ^ b) N (subsetCount S)) =
+        encodePoly (2 ^ b) N (subsetCount (S ∪ Finset.Icc (N / (r + 1) + 1) N)) := by
+  set base := 2 ^ b
+  have hbase2 : 2 ≤ base := le_trans (by omega : 2 ≤ 2 ^ 1) (Nat.pow_le_pow_right (by omega) hb)
   intro r
   induction r with
   | zero =>
@@ -1725,8 +1664,10 @@ private lemma prodNewtonBands_eq_encodePoly {base N : ℕ} (hb : 2 ≤ base)
     have hdiv_le : N / (r + 2) ≤ N / (r + 1) := Nat.div_le_div_left (by omega) (by omega)
     have hlo1 : 1 ≤ lo := by dsimp only [lo]; omega
     have hstep : (encodePoly base N (subsetCount S) *
-        (if lo ≤ hi then prodRangeNewton base (base ^ (N + 1)) lo hi (r + 1) else 1)) % base ^ (N + 1) =
+        (if lo ≤ hi then prodRangeNewton b ((1 <<< (b * (N + 1))) - 1) lo hi (r + 1) else 1)) &&&
+        ((1 <<< (b * (N + 1))) - 1) =
         encodePoly base N (subsetCount (S ∪ Finset.Icc lo hi)) := by
+      rw [and_maskLo_eq_mod]
       by_cases hle : lo ≤ hi
       · simp only [hle, ↓reduceIte]
         have hcut : N < (r + 1 + 1) * lo := by
@@ -1822,15 +1763,42 @@ lemma finiteMid_of_check {b N n : ℕ} (hb2 : 2 ≤ b) (hN : 143 ≤ N)
       rw [hconv_eq m]; exact hsc_lt _ hsub m hm)
     simpa only [hconv_eq] using h
   -- Step 1: `G = encodePoly base N G_S`
+  set maskLo := (1 <<< (b * (N + 1))) - 1
+  have hand_mask : ∀ a, a &&& maskLo = a % modMask := fun a => and_maskLo_eq_mod a b N
+  have hsh_add : ∀ a k, a + (a <<< (k * b)) = a * (1 + base ^ k) := fun a k => shiftAdd_eq_mul_one_add a k b
+  have h1_empty : (1 : ℕ) = encodePoly base N (subsetCount ∅) := by
+    unfold encodePoly subsetCount
+    have : ∀ m, (({∅} : Finset (Finset ℕ)).filter fun A => A.sum id = m).card = if m = 0 then 1 else 0 := by
+      intro m; by_cases h0 : m = 0
+      · subst h0
+        have hf : (({∅} : Finset (Finset ℕ)).filter fun A => A.sum id = 0) = {∅} := by
+          ext A; simp only [Finset.mem_filter, Finset.mem_singleton, and_iff_left_iff_imp]
+          rintro rfl; simp
+        rw [hf]; simp
+      · have : (({∅} : Finset (Finset ℕ)).filter fun A => A.sum id = m) = ∅ := by
+          ext A; simp [Finset.mem_filter]; rintro rfl h; exact h0 h.symm
+        rw [this]; simp [h0]
+    simp only [Finset.powerset_empty]
+    simp_rw [this]
+    have hite : ∀ m, (if m = 0 then 1 else 0) * base ^ m = if m = 0 then base ^ m else 0 := by
+      intro m; split_ifs <;> simp
+    simp_rw [hite, Finset.sum_ite_eq']
+    simp
   have hG_eq :
-      let pLow := prodTreeFast base modMask N 13 cut
-      let p7 := (pLow * (1 + base ^ 7)) % modMask
-      let p711 := (p7 * (1 + base ^ 11)) % modMask
-      prodNewtonBands base modMask N 10 p711 = encodePoly base N G_S := by
+      let pLow := shiftLoop b maskLo (cut + 1 - 13) 13 1
+      let p7 := (pLow + (pLow <<< (7 * b))) &&& maskLo
+      let p711 := (p7 + (p7 <<< (11 * b))) &&& maskLo
+      prodNewtonBands b maskLo N 10 p711 = encodePoly base N G_S := by
     dsimp only
     have hcut13 : 13 ≤ cut := by omega
     have hcutN : cut ≤ N := Nat.div_le_self N 11
-    rw [prodTreeFast_eq_encodePoly hb1 (by omega) hcut13 hcutN hsc_lt]
+    have hpLow : shiftLoop b maskLo (cut + 1 - 13) 13 1 =
+        encodePoly base N (subsetCount (Finset.Icc 13 cut)) := by
+      set nSteps := cut + 1 - 13
+      rw [h1_empty, shiftLoop_eq_encodePoly (by omega) hsc_lt nSteps 13 ∅
+          (by omega) (by omega) (Finset.empty_subset _) (Finset.disjoint_empty_left _)]
+      rw [Finset.empty_union, show 13 + nSteps - 1 = cut by omega]
+    rw [hpLow, hsh_add, hand_mask, hsh_add, hand_mask]
     rw [hmul_single (Finset.Icc 13 cut) 7 (by intro x hx; simp [Finset.mem_Icc] at hx ⊢; omega)
         (by omega) (by omega) (by simp [Finset.mem_Icc])]
     rw [hmul_single (insert 7 (Finset.Icc 13 cut)) 11
@@ -1838,7 +1806,8 @@ lemma finiteMid_of_check {b N n : ℕ} (hb2 : 2 ≤ b) (hN : 143 ≤ N)
         (by omega) (by omega) (by simp [Finset.mem_Icc])]
     have hS0_sub : insert 11 (insert 7 (Finset.Icc 13 cut)) ⊆ Finset.Icc 1 (N / (10 + 1)) := by
       intro x hx; simp only [Finset.mem_insert, Finset.mem_Icc] at hx ⊢; omega
-    rw [prodNewtonBands_eq_encodePoly (N := N) hbase2 10
+    dsimp only [maskLo]
+    rw [prodNewtonBands_eq_encodePoly (N := N) (by omega) 10
         (fun m hm => lt_of_le_of_lt (Nat.mul_le_mul_left _ (D_mono hm)) hNewton_ub)
         10 le_rfl _ hS0_sub]
     have hunion : insert 11 (insert 7 (Finset.Icc 13 cut)) ∪ Finset.Icc (N / 11 + 1) N =
@@ -1851,32 +1820,18 @@ lemma finiteMid_of_check {b N n : ℕ} (hb2 : 2 ≤ b) (hN : 143 ≤ N)
     unfold encodePoly
     refine Finset.sum_congr rfl fun m hm => ?_
     rw [subsetCount_avoidS10_eq_GS (Nat.lt_succ_iff.mp (Finset.mem_range.mp hm))]
-  -- Step 2: `pAllS10 = encodePoly base N (subsetCount S10)`
-  have hpAllS10_eq :
+  -- Step 2: `D_poly = encodePoly base N D`
+  have hD_poly_eq :
       ([1, 2, 3, 4, 5, 6, 8, 9, 10, 12] : List ℕ).foldl
-        (fun acc s => (acc * (1 + base ^ s)) % modMask) 1 =
-      encodePoly base N (subsetCount S10) := by
-    have h1_eq : (1 : ℕ) = encodePoly base N (subsetCount ∅) := by
-      unfold encodePoly subsetCount
-      have : ∀ m, (({∅} : Finset (Finset ℕ)).filter fun A => A.sum id = m).card = if m = 0 then 1 else 0 := by
-        intro m; by_cases h0 : m = 0
-        · subst h0
-          have hf : (({∅} : Finset (Finset ℕ)).filter fun A => A.sum id = 0) = {∅} := by
-            ext A; simp only [Finset.mem_filter, Finset.mem_singleton, and_iff_left_iff_imp]
-            rintro rfl; simp
-          rw [hf]; simp
-        · have : (({∅} : Finset (Finset ℕ)).filter fun A => A.sum id = m) = ∅ := by
-            ext A; simp [Finset.mem_filter]; rintro rfl h; exact h0 h.symm
-          rw [this]; simp [h0]
-      simp only [Finset.powerset_empty]
-      simp_rw [this]
-      have hite : ∀ m, (if m = 0 then 1 else 0) * base ^ m = if m = 0 then base ^ m else 0 := by
-        intro m; split_ifs <;> simp
-      simp_rw [hite, Finset.sum_ite_eq']
-      simp
+        (fun acc s => (acc + (acc <<< (s * b))) &&& maskLo) (encodePoly base N G_S) =
+      encodePoly base N D := by
+    have hGS_eq : encodePoly base N G_S = encodePoly base N (subsetCount (Finset.Icc 1 N \ S10)) := by
+      unfold encodePoly
+      refine Finset.sum_congr rfl fun m hm => ?_
+      rw [subsetCount_avoidS10_eq_GS (Nat.lt_succ_iff.mp (Finset.mem_range.mp hm))]
     have hfold : ∀ (l : List ℕ) (S : Finset ℕ),
         S ⊆ Finset.Icc 1 N → (∀ k ∈ l, 1 ≤ k ∧ k ≤ N ∧ k ∉ S) → l.Nodup →
-        l.foldl (fun acc s => (acc * (1 + base ^ s)) % modMask) (encodePoly base N (subsetCount S)) =
+        l.foldl (fun acc s => (acc + (acc <<< (s * b))) &&& maskLo) (encodePoly base N (subsetCount S)) =
           encodePoly base N (subsetCount (l.toFinset ∪ S)) := by
       intro l
       induction l with
@@ -1885,7 +1840,7 @@ lemma finiteMid_of_check {b N n : ℕ} (hb2 : 2 ≤ b) (hN : 143 ≤ N)
         intro S hS hall hnod
         simp only [List.foldl_cons, List.toFinset_cons]
         have ha := hall a (by simp)
-        rw [hmul_single S a hS ha.1 ha.2.1 ha.2.2]
+        rw [hsh_add, hand_mask, hmul_single S a hS ha.1 ha.2.1 ha.2.2]
         have hnod_t := (List.nodup_cons.mp hnod)
         have hS' : insert a S ⊆ Finset.Icc 1 N := Finset.insert_subset (Finset.mem_Icc.mpr ⟨ha.1, ha.2.1⟩) hS
         have hall' : ∀ k ∈ t, 1 ≤ k ∧ k ≤ N ∧ k ∉ insert a S := fun k hk => by
@@ -1896,45 +1851,19 @@ lemma finiteMid_of_check {b N n : ℕ} (hb2 : 2 ≤ b) (hN : 143 ≤ N)
             · exact hk'.2.2 hS_k⟩
         rw [ih (insert a S) hS' hall' hnod_t.2]
         congr 2; ext x; simp [Finset.mem_union, Finset.mem_insert]
-    calc ([1, 2, 3, 4, 5, 6, 8, 9, 10, 12] : List ℕ).foldl
-            (fun acc s => (acc * (1 + base ^ s)) % modMask) 1
-        = ([1, 2, 3, 4, 5, 6, 8, 9, 10, 12] : List ℕ).foldl
-            (fun acc s => (acc * (1 + base ^ s)) % modMask) (encodePoly base N (subsetCount ∅)) := by
-            rw [← h1_eq]
-      _ = encodePoly base N (subsetCount (([1, 2, 3, 4, 5, 6, 8, 9, 10, 12] : List ℕ).toFinset ∪ ∅)) :=
-            hfold _ ∅ (Finset.empty_subset _) (fun k hk => by
-              simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
-              rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-                exact ⟨by omega, by omega, by simp⟩) (by decide)
-      _ = encodePoly base N (subsetCount S10) := by
-            congr 2
-  -- Step 3: `D_poly = encodePoly base N D`
-  have hD_poly_eq : (encodePoly base N G_S * encodePoly base N (subsetCount S10)) % modMask =
-      encodePoly base N D := by
-    have hGS_eq : encodePoly base N G_S = encodePoly base N (subsetCount (Finset.Icc 1 N \ S10)) := by
-      unfold encodePoly
-      refine Finset.sum_congr rfl fun m hm => ?_
-      rw [subsetCount_avoidS10_eq_GS (Nat.lt_succ_iff.mp (Finset.mem_range.mp hm))]
-    rw [hGS_eq]
-    have hdisj : Disjoint (Finset.Icc 1 N \ S10) S10 := Finset.sdiff_disjoint
-    have hunion : (Finset.Icc 1 N \ S10) ∪ S10 = Finset.Icc 1 N := by
-      rw [Finset.sdiff_union_of_subset]
-      intro x hx; simp only [S10, Finset.mem_insert, Finset.mem_singleton] at hx
-      simp only [Finset.mem_Icc]; omega
-    have hconv_eq : ∀ m, (∑ i ∈ Finset.range (m + 1),
-          subsetCount (Finset.Icc 1 N \ S10) i * subsetCount S10 (m - i)) =
-          subsetCount (Finset.Icc 1 N) m := by
-      intro m
-      have h := subsetCount_union hdisj m
-      rw [hunion] at h
-      exact h.symm
-    have h := encodePoly_mul_mod (base := base) (N := N) hb1 (fun m hm => by
-      rw [hconv_eq m]; exact hsc_lt _ Subset.rfl m hm)
-    simp_rw [hconv_eq] at h
-    rw [h]
+    rw [hGS_eq, hfold _ _ (Finset.sdiff_subset) (fun k hk => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
+      rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+        exact ⟨by omega, by omega, by simp [S10]⟩) (by decide)]
+    have hunion : ([1, 2, 3, 4, 5, 6, 8, 9, 10, 12] : List ℕ).toFinset ∪ (Finset.Icc 1 N \ S10) =
+        Finset.Icc 1 N := by
+      ext x
+      simp only [S10, List.toFinset_cons, List.toFinset_nil, Finset.mem_union, Finset.mem_insert,
+        Finset.mem_singleton, Finset.mem_sdiff, Finset.mem_Icc, Finset.notMem_empty, or_false]
+      omega
+    rw [hunion]
     unfold encodePoly
     refine Finset.sum_congr rfl fun m hm => ?_
-    dsimp only
     rw [subsetCount_Icc_eq_D (Nat.lt_succ_iff.mp (Finset.mem_range.mp hm))]
   -- Step 4: `RS_poly = encodePoly base N RS_conv`
   let RS_conv (m : ℕ) : ℕ := ∑ i ∈ Finset.range (m + 1), G_S i * s10GoodCnt (m - i)
@@ -1970,9 +1899,10 @@ lemma finiteMid_of_check {b N n : ℕ} (hb2 : 2 ≤ b) (hN : 143 ≤ N)
       · intro i hi; rw [Finset.mem_range] at hi; exact ⟨m - i, Finset.mem_range.mpr (by omega), by omega⟩
       · intro k hk; rw [Finset.mem_range] at hk; rw [Nat.sub_sub_self (by omega)]; ring
     omega
-  have hRS_poly_eq : (encodePoly base N G_S * polyGoodS10 base) % modMask =
+  have hRS_poly_eq : (encodePoly base N G_S * polyGoodS10 b) &&& maskLo =
       encodePoly base N RS_conv := by
-    rw [polyGoodS10_eq_encodePoly (N := N) (by omega)]
+    dsimp only [maskLo]
+    rw [and_maskLo_eq_mod, polyGoodS10_eq_encodePoly (N := N) (by omega)]
     exact encodePoly_mul_mod hb1 fun m hm => by
       change RS_conv m < base
       exact lt_of_le_of_lt (hRS_conv_le m hm) (hD_lt m hm)
@@ -1989,7 +1919,9 @@ lemma finiteMid_of_check {b N n : ℕ} (hb2 : 2 ≤ b) (hN : 143 ≤ N)
     have h2 := D_mono hm
     have hsq : m * m ≤ N * N := Nat.mul_le_mul hm hm
     omega
-  have hA12_eq : (12 * encodePoly base N D * (base * base)) % modMask = encodePoly base N fA12 := by
+  have hA12_eq : ((12 * encodePoly base N D) <<< (2 * b)) &&& maskLo = encodePoly base N fA12 := by
+    dsimp only [maskLo]
+    rw [and_maskLo_eq_mod, Nat.shiftLeft_eq, mul_comm 2 b, pow_mul, pow_two]
     have h12D : 12 * encodePoly base N D = encodePoly base N (fun m => 12 * D m) := by
       unfold encodePoly; rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun m _ => by ring
     rw [h12D]
@@ -2018,8 +1950,8 @@ lemma finiteMid_of_check {b N n : ℕ} (hb2 : 2 ≤ b) (hN : 143 ≤ N)
       (g := fun m => if m = 2 then 1 else 0)
       hb1 fun m hm => by rw [hconv_eq m]; have := hfA12_half m hm; omega
     simpa only [hconv_eq] using h
-  have hC12_eq : 12 * encodePoly base N RS_conv + polyQuadClosed base N = encodePoly base N fC12 := by
-    rw [polyQuadClosed_eq_encodePoly hbase2]
+  have hC12_eq : 12 * encodePoly base N RS_conv + polyQuadClosed b N = encodePoly base N fC12 := by
+    rw [polyQuadClosed_eq_encodePoly (by omega)]
     unfold encodePoly
     rw [Finset.mul_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun m _ => by dsimp only [fC12]; ring
@@ -2027,11 +1959,16 @@ lemma finiteMid_of_check {b N n : ℕ} (hb2 : 2 ≤ b) (hN : 143 ≤ N)
   have hchk := hcheck
   unfold runFiniteMidCheck at hchk
   dsimp only at hchk
-  rw [hG_eq, hpAllS10_eq, hD_poly_eq, hRS_poly_eq, hA12_eq, hC12_eq] at hchk
+  rw [hG_eq, hD_poly_eq, hRS_poly_eq, hA12_eq, hC12_eq] at hchk
+  have hshr80 : ∀ x : ℕ, x >>> (80 * b) = x / base ^ 80 := fun x => by
+    rw [Nat.shiftRight_eq_div_pow, mul_comm 80 b, pow_mul]
+  have hmask_eq : (((1 <<< (b * (N + 1 - 80))) - 1) / ((1 <<< b) - 1)) <<< (b - 1) =
+      halfB * ((base ^ ((N - 80) + 1) - 1) / (base - 1)) := by
+    rw [one_shiftLeft_eq, one_shiftLeft_eq, pow_mul, Nat.shiftLeft_eq, mul_comm,
+        show N + 1 - 80 = (N - 80) + 1 by omega]
+  rw [hshr80, hshr80, hmask_eq] at hchk
   rw [encodePoly_div_pow hb1 (by omega) (fun m hm => by have := hfA12_half m hm; omega),
       encodePoly_div_pow hb1 (by omega) (fun m hm => by have := hfC12_half m hm; omega)] at hchk
-  have hsub80 : N + 1 - 80 = (N - 80) + 1 := by omega
-  rw [hsub80] at hchk
   have hineq := bitwise_ge_of_and_eq hb2
     (f := fun j => fA12 (80 + j)) (g := fun j => fC12 (80 + j))
     (fun j hj => hfA12_half (80 + j) (by omega))

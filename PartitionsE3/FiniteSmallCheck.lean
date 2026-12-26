@@ -71,8 +71,7 @@ def goMaskUBS11 (base modMask : Nat) : Nat → Nat → Nat → Nat × Nat
             ((p + p * base ^ x) % modMask, e)) (base ^ sB, accExtra)
         goMaskUBS11 base modMask m' ((accPoly + pT) % modMask) ex
 
-def computeUBS11Fast : Nat :=
-  let base := 2 ^ 26
+def computeUBS11FastGen (base : Nat) : Nat :=
   let modMask := base ^ 80
   let baseAvail := (List.range 79).filterMap fun i =>
     let x := i + 1
@@ -80,6 +79,8 @@ def computeUBS11Fast : Nat :=
   let gBase := baseAvail.foldl (fun acc x => (acc + acc * base ^ x) % modMask) 1
   let (sumPoly, sumExtra) := goMaskUBS11 base modMask 2048 0 0
   ((gBase * sumPoly) % modMask) + sumExtra + d4BadS11Poly base
+
+def computeUBS11Fast : Nat := computeUBS11FastGen (2 ^ 26)
 
 def dpD80 : Nat :=
   let base := 2 ^ 26
