@@ -20,21 +20,18 @@ classification:
   msc2020: ["05A17", "11P81"]
 
 sources:
-  - title: "Elementary Proof of Ballantine-Beck-Merca Conjecture 1(ii)"
-    type: "original-proof"
-    relationship: "other"
-    note: >-
-      Independently developed self-contained elementary proof (zero analytic number theory)
-      and complete Lean 4 formalization for all n >= 21. Priority in the broader mathematical
-      literature is unknown and not claimed as exhaustively established: searches of arXiv,
-      GitHub, and Palomar on 2026-12-24 found no existing proof of Conjecture 1(ii), but
-      unindexed or paywalled literature outside those sources was not searched.
   - title: "Partitions and elementary symmetric polynomials - an experimental approach"
     id: "https://arxiv.org/abs/2408.13346"
     type: "paper"
     location: "arXiv:2408.13346"
-    relationship: "background"
-    note: "Underlying paper stating Conjecture 1(ii)."
+    relationship: "formalizes"
+    note: >-
+      Underlying paper stating Conjecture 1(ii). This submission supplies an independently
+      developed self-contained elementary proof (zero analytic number theory) and complete
+      Lean 4 formalization for all n >= 21. Priority in the broader mathematical literature
+      is unknown and not claimed as exhaustively established: searches of arXiv, GitHub, and
+      Palomar on 2026-12-24 found no existing proof of Conjecture 1(ii), but unindexed or
+      paywalled literature outside those sources was not searched.
   - title: "Formal Conjectures: Arxiv/2408.13346/PartitionsElementarySymmetric"
     id: "https://github.com/google-deepmind/formal-conjectures/blob/5f2098d/FormalConjectures/Arxiv/2408.13346/PartitionsElementarySymmetric.lean"
     type: "formalization"
